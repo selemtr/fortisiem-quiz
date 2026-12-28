@@ -3903,6 +3903,9 @@ show = function(screen){
 };
 
 /* ---------- Transport ---------- */
+const PCFG = { config:{ iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},{urls:"stun:global.stun.twilio.com:3478"},
+  {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"} ] } };
 function netHost(code, onMsg, onReady, onErr){
   if(MOCK){
     const ch = new BroadcastChannel("fsq74-"+code);
@@ -3910,7 +3913,7 @@ function netHost(code, onMsg, onReady, onErr){
     setTimeout(onReady,0);
     return { send:(pid,m)=>ch.postMessage({to:pid,m}), broadcast:m=>ch.postMessage({to:"*",m}), close:()=>ch.close() };
   }
-  const peer = new Peer("fsq74-"+code);
+  const peer = new Peer("fsq74-"+code, PCFG);
   const conns = new Map();
   peer.on("open", () => onReady());
   peer.on("error", e => onErr(e));
@@ -3932,17 +3935,18 @@ function netJoin(code, pid, onMsg, onOpen, onClose, onErr){
     setTimeout(onOpen,0);
     return { send:m=>ch.postMessage({to:"host",m}), close:()=>ch.close() };
   }
-  let conn = null;
-  const peer = new Peer();
+  let conn = null, tmo = null, opened = false;
+  const peer = new Peer(undefined, PCFG);
+  tmo = setTimeout(() => { if(!opened) onErr({type:"timeout"}); }, 20000);
   peer.on("open", () => {
     conn = peer.connect("fsq74-"+code, {reliable:true});
-    conn.on("open", () => onOpen());
+    conn.on("open", () => { opened = true; clearTimeout(tmo); onOpen(); });
     conn.on("data", onMsg);
     conn.on("close", onClose);
     conn.on("error", onErr);
   });
   peer.on("error", onErr);
-  return { send:m=>{ if(conn && conn.open) conn.send(m); }, close:()=>peer.destroy() };
+  return { send:m=>{ if(conn && conn.open) conn.send(m); }, close:()=>{ clearTimeout(tmo); peer.destroy(); } };
 }
 
 /* ---------- Outils communs ---------- */
@@ -4185,7 +4189,15 @@ function connectPlayer(){
   S.net = netJoin(S.code, S.pid, playerMsg,
     () => { S.net.send({t:"hello", pid:S.pid, name:S.name}); },
     () => { if(S.view!=="end"){ S.view="connect"; S.err="Connexion perdue, reconnexion…"; renderPlay(); setTimeout(connectPlayer,2000); } },
-    () => { if(S.view==="connect" && !S.joinedOnce){ S.err="Partie introuvable. Vérifie le code et que l'enseignant a bien lancé la partie."; renderPlay(); } else setTimeout(connectPlayer,2500); });
+    (e) => {
+      const ty = e && e.type;
+      if(S.view==="connect" && !S.joinedOnce){
+        if(ty==="peer-unavailable") S.err="Partie introuvable. Vérifie le code et que l'enseignant a bien lancé la partie.";
+        else if(ty==="timeout") S.err="Connexion impossible : le réseau (Wi-Fi de l'établissement ?) bloque sans doute la connexion directe. Essaie avec les données mobiles (4G/5G) ou un autre réseau. Nouvelle tentative en cours…";
+        else S.err="Impossible de joindre le serveur de mise en relation ("+(ty||"erreur réseau")+"). Vérifie ta connexion ou change de réseau. Nouvelle tentative en cours…";
+        renderPlay();
+        if(ty!=="peer-unavailable") setTimeout(connectPlayer,3000);
+      } else setTimeout(connectPlayer,2500); });
 }
 function playerMsg(m){
   if(!m) return;
