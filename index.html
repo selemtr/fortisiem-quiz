@@ -6,71 +6,125 @@
 <title>Révision FortiSIEM 7.4 – Quiz interactif</title>
 <style>
   :root{
-    --bg:#f5f6f8; --card:#fff; --ink:#1c2430; --muted:#5b6675; --line:#dde2ea;
-    --brand:#da291c; --brand-d:#b01f14; --ok:#1b7f3b; --ok-bg:#e8f6ec; --ko:#b3261e; --ko-bg:#fdecea; --miss:#a15c00; --miss-bg:#fff4e0;
+    --bg:#f3f5f8; --card:#fff; --ink:#151b25; --muted:#4f5b6b; --line:#d3dae4;
+    --brand:#da291c; --brand-d:#b01f14; --ok:#13692d; --ok-bg:#e4f5e9; --ko:#a8201a; --ko-bg:#fdeae8; --miss:#8a4e00; --miss-bg:#fff1d6;
+    --fs: clamp(18px, 0.9vw + 11px, 26px);
   }
   @media (prefers-color-scheme: dark){
-    :root{--bg:#12161c; --card:#1b212a; --ink:#e8ecf2; --muted:#9aa6b6; --line:#2c3541;
-      --ok:#5fd07f; --ok-bg:#16301f; --ko:#ff8a80; --ko-bg:#3a1b19; --miss:#ffc266; --miss-bg:#3a2a10;}
+    :root{--bg:#10141a; --card:#1a2029; --ink:#eef2f7; --muted:#a8b3c2; --line:#2e3844;
+      --ok:#6fdc8c; --ok-bg:#133020; --ko:#ff9a90; --ko-bg:#3b1a18; --miss:#ffc266; --miss-bg:#3a2a10;}
+  }
+  /* Mode projection : fort contraste, très grandes polices */
+  body.proj{
+    --bg:#000; --card:#0b0f14; --ink:#fff; --muted:#c3ccd8; --line:#3a4656;
+    --ok:#7dffa0; --ok-bg:#0a2a16; --ko:#ff9d94; --ko-bg:#35100d; --miss:#ffd27a; --miss-bg:#33240a;
+    --fs: clamp(24px, 1.5vw + 12px, 44px);
   }
   *{box-sizing:border-box}
-  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:var(--brand);color:#fff;padding:14px 20px}
-  header h1{margin:0;font-size:1.15rem;font-weight:650}
-  header small{opacity:.9}
-  main{max-width:820px;margin:24px auto;padding:0 16px 48px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:16px}
-  .progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:6px}
+  html{font-size:var(--fs)}
+  body{margin:0;font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  header{background:var(--brand);color:#fff;padding:.55rem 1.2rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  header h1{margin:0;font-size:1.05rem;font-weight:700;flex:1}
+  header .tools{display:flex;gap:.5rem}
+  header button{background:rgba(255,255,255,.18);color:#fff;padding:.3rem .8rem;font-size:.8rem;border-radius:8px}
+  header button:hover{background:rgba(255,255,255,.3)}
+  body.proj header{padding:.3rem 1rem}
+  body.proj header h1{font-size:.8rem}
+  main{max-width:1500px;margin:1rem auto;padding:0 1rem 3rem}
+  body.proj main{max-width:none;margin:.5rem auto;padding:0 1.2rem 2rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .progress{height:.45rem;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:.4rem}
   .progress>div{height:100%;background:var(--brand);width:0;transition:width .3s}
-  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:14px}
-  .qtext{font-size:1.1rem;font-weight:600;margin:0 0 6px}
-  .hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
-  .qimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:6px 0 14px;cursor:zoom-in}
-  .opt{display:block;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-bottom:.7rem}
+  .qtext{font-size:1.4rem;font-weight:700;line-height:1.3;margin:0 0 .35rem}
+  .hint{color:var(--muted);font-size:.85rem;margin:0 0 1rem;font-weight:600}
+  .qgrid{display:grid;gap:1.4rem;grid-template-columns:1fr}
+  .qgrid.has-ex{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+  @media (max-width:900px){.qgrid.has-ex{grid-template-columns:1fr}}
+  .exwrap{position:sticky;top:.5rem;display:flex;flex-direction:column;gap:.8rem}
+  @media (max-width:900px){.exwrap{position:static}}
+  .opt{display:block;border:2px solid var(--line);border-radius:12px;padding:.7rem .9rem;margin-bottom:.65rem;cursor:pointer;font-size:1.05rem}
   .opt:hover{border-color:var(--brand)}
-  .opt .row{display:flex;gap:12px;align-items:flex-start}
-  .opt input{margin-top:5px;accent-color:var(--brand)}
-  .opt .letter{font-weight:700;min-width:1.2em}
-  .opt.sel{border-color:var(--brand);background:rgba(218,41,28,.06)}
+  .opt .row{display:flex;gap:.75rem;align-items:flex-start}
+  .opt input{margin-top:.38rem;width:1.15rem;height:1.15rem;accent-color:var(--brand);flex:none}
+  .opt .letter{font-weight:800;min-width:1.3em}
+  .opt.sel{border-color:var(--brand);background:rgba(218,41,28,.08)}
   .opt.locked{cursor:default}
   .opt.ok{border-color:var(--ok);background:var(--ok-bg)}
   .opt.ko{border-color:var(--ko);background:var(--ko-bg)}
   .opt.miss{border-color:var(--miss);background:var(--miss-bg)}
-  .tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 9px;margin-left:8px;vertical-align:middle}
-  .tag.ok{background:var(--ok);color:#fff}.tag.ko{background:var(--ko);color:#fff}.tag.miss{background:var(--miss);color:#fff}
-  .why{margin:10px 0 0 30px;font-size:.95rem;color:var(--ink);border-left:3px solid var(--line);padding-left:10px}
-  .verdict{border-radius:10px;padding:12px 14px;margin:16px 0 0;font-weight:600}
+  .tag{display:inline-block;font-size:.7rem;font-weight:800;border-radius:999px;padding:.05rem .65rem;margin-left:.6rem;vertical-align:middle;white-space:nowrap}
+  .tag.ok{background:var(--ok);color:#000}.tag.ko{background:var(--ko);color:#000}.tag.miss{background:var(--miss);color:#000}
+  body:not(.proj) .tag.ok{color:#fff}body:not(.proj) .tag.ko{color:#fff}body:not(.proj) .tag.miss{color:#fff}
+  .why{margin:.6rem 0 0 2.1rem;font-size:.88rem;border-left:4px solid var(--line);padding-left:.8rem;line-height:1.45}
+  .verdict{border-radius:12px;padding:.7rem .9rem;margin:1rem 0 0;font-weight:700;font-size:1.05rem}
   .verdict.ok{background:var(--ok-bg);color:var(--ok)}
   .verdict.ko{background:var(--ko-bg);color:var(--ko)}
-  .source{margin-top:14px;font-size:.9rem;color:var(--muted)}
-  .source a{color:var(--brand)}
-  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer}
+  .summary{margin:.8rem 0 0;font-size:.95rem}
+  .source{margin-top:.7rem;font-size:.8rem;color:var(--muted)}
+  .source a{color:var(--brand)} body.proj .source a{color:#ff8b82}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:.6rem 1.3rem;cursor:pointer}
   .primary{background:var(--brand);color:#fff}.primary:hover{background:var(--brand-d)}
-  .primary:disabled{opacity:.45;cursor:not-allowed}
-  .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
-  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
-  input[type=text]{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-  .score{font-size:2.6rem;font-weight:800;margin:4px 0}
-  .hidden{display:none}
-  #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
-  #zoom img{max-width:96vw;max-height:94vh}
-  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.95rem}
-  td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  .primary:disabled{opacity:.4;cursor:not-allowed}
+  .ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+  .actions{margin-top:1rem;display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+  .kbd{color:var(--muted);font-size:.72rem;margin-left:auto}
+  input[type=text]{font:inherit;width:100%;padding:.65rem .8rem;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+  .score{font-size:3.2rem;font-weight:800;margin:.2rem 0}
+  .hidden{display:none !important}
+  #zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out;overflow:auto;padding:1rem}
+  #zoom .zin{background:#fff;border-radius:10px;padding:.8rem;width:min(1400px,96vw);font-size:1.5rem}
+  table.rec{width:100%;border-collapse:collapse;margin-top:.6rem;font-size:.9rem}
+  table.rec td,table.rec th{text-align:left;padding:.4rem .4rem;border-bottom:1px solid var(--line)}
+
+  /* ---------- Reproductions d'interface FortiSIEM (HTML vectoriel, net en projection) ---------- */
+  .ex{background:#fff;color:#1f2a37;border:1px solid #aeb8c6;border-radius:8px;padding:.7em .9em;font-size:.72rem;line-height:1.35;cursor:zoom-in;box-shadow:0 1px 3px rgba(0,0,0,.15);font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+  .ex .ex-title{font-weight:800;font-size:1.1em;margin:0 0 .5em;padding-bottom:.3em;border-bottom:2px solid #31425a;color:#16253b}
+  .ex .lbl{font-weight:700;color:#16253b;margin:.7em 0 .25em}
+  .ex table{width:100%;border-collapse:collapse}
+  .ex th{font-size:.9em;text-align:left;color:#16253b;border-bottom:1px solid #9aa8bb;padding:.25em .35em;font-weight:700}
+  .ex td{padding:.3em .35em;vertical-align:middle}
+  .ex .field{border:1px solid #b8c2d0;border-radius:5px;padding:.25em .5em;background:#f7f9fc;min-height:1.9em;display:block}
+  .ex .cell{white-space:nowrap}
+  .ex .tog{display:inline-flex;border:1px solid #b8c2d0;border-radius:5px;overflow:hidden;font-weight:700;font-size:.9em}
+  .ex .tog span{padding:.15em .55em;background:#fff;color:#7a8799}
+  .ex .tog span.on{background:#cfd9e8;color:#16253b}
+  .ex .chk{display:inline-block;width:1.05em;height:1.05em;border:1.5px solid #5c6b80;border-radius:3px;vertical-align:-.2em;margin-right:.45em;text-align:center;line-height:.95em;font-size:.95em;font-weight:900;color:#fff;background:#fff}
+  .ex .chk.on{background:#1f5fbf;border-color:#1f5fbf}
+  .ex .btns{display:flex;gap:.5em;justify-content:flex-end;margin-top:.7em}
+  .ex .b{border:1px solid #9aa8bb;border-radius:5px;padding:.2em .8em;background:#fff;font-weight:600}
+  .ex .b.p{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+  .ex .gridlist{display:grid;grid-template-columns:1fr 1fr;gap:.25em 1.2em}
+  .ex .tabs{display:inline-flex;border:1px solid #b8c2d0;border-radius:6px;overflow:hidden;font-weight:600}
+  .ex .tabs span{padding:.2em .7em;background:#fff;color:#5b6a7e}
+  .ex .tabs span.on{background:#cfd9e8;color:#16253b}
+  .ex .dim{color:#7a8799}
+  .ex .ptag{display:inline-block;border:1px solid #9aa8bb;border-radius:5px;padding:.15em .6em;background:#f2f5fa;font-weight:700;margin-right:.4em}
+  .ex .num{text-align:right}
+  .ex .sep{border-top:1px solid #d3dae4;margin:.7em 0}
+  .extabs{display:flex;gap:.5rem;flex-wrap:wrap}
+  .extab{padding:.3rem .9rem;font-size:.85rem;border-radius:999px}
+  .extab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .excap{font-size:.72rem;color:var(--muted);margin:-.4rem 0 0 .2rem}
 </style>
 </head>
 <body>
 <header>
   <h1>Révision FortiSIEM 7.4 · Quiz interactif</h1>
-  <small>Mode test : 1 question · corrections basées sur la documentation officielle Fortinet</small>
+  <div class="tools">
+    <button id="btn-proj" title="Raccourci : P">🖥 Mode projection</button>
+    <button id="btn-fs" title="Raccourci : F">⛶ Plein écran</button>
+  </div>
 </header>
 <main>
 
-  <section id="screen-start" class="card">
+  <section id="screen-start" class="card" style="max-width:900px;margin-left:auto;margin-right:auto">
     <h2 style="margin-top:0">Bienvenue 👋</h2>
-    <p>Réponds aux questions, puis valide : chaque choix est corrigé et expliqué avec la documentation officielle FortiSIEM 7.4.</p>
+    <p>Réponds aux questions, puis valide : chaque choix est corrigé et expliqué en français avec la documentation officielle FortiSIEM. Questions et choix sont en anglais, comme à l'examen.</p>
     <label for="name"><b>Ton nom et prénom</b></label>
     <input id="name" type="text" placeholder="Ex. Ben Ali Sarra" autocomplete="name">
-    <div class="actions"><button id="btn-start" class="primary">Commencer</button></div>
+    <div class="actions"><button id="btn-start" class="primary">Commencer</button>
+      <button id="btn-teacher" class="ghost" title="Pour projeter en classe sans saisir de nom">Je projette en classe</button></div>
   </section>
 
   <section id="screen-quiz" class="hidden">
@@ -79,36 +133,122 @@
       <div class="meta"><span id="counter"></span><span id="who"></span></div>
       <p class="qtext" id="qtext"></p>
       <p class="hint" id="qhint"></p>
-      <img id="qimg" class="qimg hidden" alt="Illustration de la question">
-      <div id="options"></div>
-      <div id="feedback"></div>
-      <div class="actions">
-        <button id="btn-validate" class="primary" disabled>Valider</button>
-        <button id="btn-next" class="primary hidden">Question suivante</button>
+      <div class="qgrid" id="qgrid">
+        <div class="exwrap hidden" id="exwrap"></div>
+        <div>
+          <div id="options"></div>
+          <div id="feedback"></div>
+          <div class="actions">
+            <button id="btn-validate" class="primary" disabled>Valider</button>
+            <button id="btn-next" class="primary hidden">Question suivante</button>
+            <span class="kbd">Clavier : A–D choisir · Entrée valider/suivant · P projection · F plein écran</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="screen-end" class="card hidden">
+  <section id="screen-end" class="card hidden" style="max-width:900px;margin-left:auto;margin-right:auto">
     <h2 style="margin-top:0">Résultat</h2>
     <div class="score" id="score"></div>
     <div id="recap"></div>
     <div class="actions"><button id="btn-restart" class="ghost">Recommencer</button></div>
   </section>
 </main>
-<div id="zoom"><img alt=""></div>
+<div id="zoom"><div class="zin"></div></div>
 
 <script>
 /* ============================================================
-   BANQUE DE QUESTIONS (une seule source de vérité)
-   - image : chemin optionnel d'une capture (ex. "img/q12.png")
-   - why   : explication par option, d'après la doc officielle
+   REPRODUCTIONS D'INTERFACE (vectorielles : toujours nettes)
    ============================================================ */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chk = on => `<span class="chk ${on?"on":""}">${on?"✓":""}</span>`;
+
+const EX = {
+  // Boîte "Filter By : Event Attribute" (recherche)
+  filter(d){
+    const rows = d.rows.map(r => `<tr>
+      <td class="cell"><span class="dim">(</span></td>
+      <td><span class="field">${esc(r.attr)}</span></td>
+      <td><span class="field">${esc(r.op)}</span></td>
+      <td><span class="field">${esc(r.val)}</span></td>
+      <td class="cell"><span class="dim">)</span></td>
+      <td class="cell"><span class="tog"><span class="${r.next==="AND"?"on":""}">AND</span><span class="${r.next==="OR"?"on":""}">OR</span></span></td></tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <div><span class="tabs"><span>Event Keywords</span><span class="on">Event Attribute</span><span>CMDB Attribute</span></span></div>
+      <table style="margin-top:.6em"><tr><th></th><th>Attribute</th><th>Operator</th><th>Value</th><th></th><th>Next</th></tr>${rows}</table>
+      <div class="lbl">Time Range</div>
+      <div><span class="tabs"><span>Real-time</span><span class="on">Relative</span><span>Absolute</span></span>
+        &nbsp; Last <span class="field" style="display:inline-block;min-width:2.5em">${esc(d.last)}</span> <span class="field" style="display:inline-block">${esc(d.unit)} ▾</span></div>
+      <div class="lbl">Result Limit</div><div><span class="field" style="display:inline-block;min-width:3.5em">${esc(d.limit)}</span> K rows</div>
+      <div class="btns"><span class="b p">Apply &amp; Run</span><span class="b">Apply</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Sous-motif d'une règle
+  subpattern(d){
+    const rows = d.filters.map(r => `<tr>
+      <td><span class="field">${esc(r.attr)}</span></td><td><span class="field">${esc(r.op)}</span></td>
+      <td><span class="field">${esc(r.val)}</span></td>
+      <td class="cell">${r.next ? `<span class="tog"><span class="${r.next==="AND"?"on":""}">AND</span><span class="${r.next==="OR"?"on":""}">OR</span></span>` : ""}</td></tr>`).join("");
+    const gb = d.groupBy.map(g => `<tr><td><span class="field">${esc(g)}</span></td></tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <div class="lbl">Name</div><span class="field">${esc(d.name)}</span>
+      <div class="lbl">Filters</div>
+      <table><tr><th>Attribute</th><th>Operator</th><th>Value</th><th>Next</th></tr>${rows}</table>
+      <div class="lbl">Aggregate</div>
+      <table><tr><th>Attribute</th><th>Operator</th><th>Value</th></tr>
+        <tr><td><span class="field">${esc(d.agg.attr)}</span></td><td><span class="field">${esc(d.agg.op)}</span></td><td><span class="field">${esc(d.agg.val)}</span></td></tr></table>
+      <div class="lbl">Group By</div>
+      <table>${gb}</table>
+      <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Conditions de la règle (fenêtre de temps + relations)
+  ruleCond(d){
+    const rel = d.relations.map(r => `<tr><td><span class="field">${esc(r)}</span></td></tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <div>If this pattern occurs within <span class="field" style="display:inline-block;min-width:3em">${esc(d.window)}</span> seconds</div>
+      <div class="lbl">Subpatterns</div>
+      <div>${d.subpatterns.map((s,i)=> (i? `<span class="ptag" style="background:#fff3cd">${esc(d.bool)}</span>`:"") + `<span class="ptag">${esc(s)}</span>`).join("")}</div>
+      <div class="lbl">Relationships</div>
+      <table>${rel}</table>
+      <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Politique d'automatisation
+  automation(d){
+    const sev = d.severities.map(s => `<span style="margin-right:1.2em">${chk(s[1])}${esc(s[0])}</span>`).join("");
+    const scope = d.scope.map(s => `<tr><td style="width:40%">${esc(s[0])}</td><td><span class="field">${esc(s[1])}</span></td></tr>`).join("");
+    const acts = d.actions.map(a => `<div>${chk(a[1])}${esc(a[0])}${a[2] ? ` &nbsp;<span class="dim">${esc(a[2])}</span>` : ""}</div>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <div class="lbl">Name</div><span class="field">${esc(d.name)}</span>
+      <div class="lbl">Severity</div><div>${sev}</div>
+      <div class="lbl">Scope</div><table>${scope}</table>
+      <div class="lbl">Actions</div><div class="gridlist" style="grid-template-columns:1fr">${acts}</div>
+      <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Tableau de résultats
+  table(d){
+    const head = d.cols.map(c => `<th${c.num?' class="num"':""}>${esc(c.name)}</th>`).join("");
+    const body = d.rows.map(r => `<tr>${r.map((v,i)=>`<td${d.cols[i].num?' class="num"':""}>${esc(v)}</td>`).join("")}</tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div><table><tr>${head}</tr>${body}</table></div>`;
+  },
+  // Group By and Display Fields
+  groupby(d){
+    const rows = d.rows.map(r => `<tr><td><span class="field">${esc(r)}</span></td><td><span class="field">&nbsp;</span></td><td><span class="field">&nbsp;</span></td>
+      <td class="cell"><span class="b">＋</span> <span class="b">－</span></td></tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <table><tr><th style="width:42%">Attribute</th><th>Order</th><th>Display As</th><th>Row</th></tr>${rows}</table>
+      <div class="btns"><span class="b">Clear All</span><span class="b">Load</span><span class="b">Save</span></div></div>`;
+  }
+};
+
+/* ============================================================
+   BANQUE DE QUESTIONS (une seule source de vérité)
+   Questions et choix : anglais. Explications : français.
+   ============================================================ */
+const DOC74 = "https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877";
 const QUESTIONS = [
   {
     id: "ueba-areas-01",
     text: "Which two data areas can you use for user and entity behavior analytics (UEBA) machine learning models? (Choose two.)",
-    image: null,
     multiple: true,
     options: [
       { key:"A", text:"location", correct:false,
@@ -121,36 +261,266 @@ const QUESTIONS = [
         why:"Faux. « Network » ne figure pas parmi les cinq zones capturées par l'agent UEBA. Les cinq zones sont : user, process, device, resources et action." }
     ],
     summary: "Avec UEBA activé, l'agent FortiSIEM capture cinq zones clés utilisées par les modèles ML : user, process, device, resources et action. Les bonnes réponses sont donc resources et process.",
-    source: {
-      label: "Documentation officielle FortiSIEM 7.4.0 – FortiSIEM UEBA Telemetry",
-      url: "https://docs.fortinet.com/document/fortisiem/7.4.0/agentless-ztna-with-fortisiem-ueba-and-fortigate/477613/fortisiem-ueba-telemetry"
-    }
+    source: { label:"FortiSIEM 7.4.0 – FortiSIEM UEBA Telemetry", url:"https://docs.fortinet.com/document/fortisiem/7.4.0/agentless-ztna-with-fortisiem-ueba-and-fortigate/477613/fortisiem-ueba-telemetry" }
+  },
+  {
+    id: "ml-import-02",
+    text: "Which two sources can you use to import data to train a machine learning (ML) model in FortiSIEM? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"Syslog archives", correct:false,
+        why:"Faux. Des archives syslog brutes ne sont pas une source d'import pour l'étape Prepare Data. FortiSIEM travaille à partir de données déjà structurées (résultat d'un rapport ou fichier de données), pas de fichiers de logs bruts." },
+      { key:"B", text:"SQL database", correct:false,
+        why:"Faux. Une base SQL externe ne fait pas partie des sources d'import documentées pour entraîner un modèle ML. Les sources proposées par l'assistant sont un rapport FortiSIEM ou un fichier CSV." },
+      { key:"C", text:"CSV files", correct:true,
+        why:"Correct. Le fichier CSV est une source d'import prévue dans l'étape Prepare Data du workflow ML (Design → Prepare Data → Train → Schedule)." },
+      { key:"D", text:"FortiSIEM reports", correct:true,
+        why:"Correct. On peut alimenter l'étape Prepare Data avec le résultat d'un rapport FortiSIEM : les requêtes et agrégations existantes servent ainsi de jeu d'entraînement." }
+    ],
+    summary: "Pour entraîner un modèle ML, les données se préparent à l'étape Prepare Data à partir d'un rapport FortiSIEM ou d'un fichier CSV. Syslog brut et bases SQL externes ne sont pas des sources d'import.",
+    source: { label:"FortiSIEM 7.4 – User Guide : Machine Learning (workflow et import de données)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "ssh-tuning-03",
+    text: "A rule that detects network connections to an SSH server is triggering constantly in response to background internet traffic and must be tuned. Which method is used to tune this rule and solve the issue?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Update the Group By attribute to include only allowed host IP addresses.", correct:false,
+        why:"Faux. Group By ne filtre rien : il regroupe les événements pour calculer l'agrégat. Pour exclure des hôtes, on utiliserait un filtre, une exception de règle ou une watchlist, pas le Group By." },
+      { key:"B", text:"Increase the COUNT (Matched Events) value in the subpattern.", correct:true,
+        why:"Correct. Relever le seuil d'agrégation (COUNT(Matched Events) >= N) fait qu'une connexion isolée ou un bruit de fond faible ne déclenche plus d'incident : seul un volume réellement anormal atteint le seuil." },
+      { key:"C", text:"Block connections from unauthorized networks before they reach the server.", correct:false,
+        why:"Faux. Bloquer en amont est une mesure de sécurité réseau, pas un réglage de la règle FortiSIEM. La question demande comment ajuster la règle pour réduire le bruit." },
+      { key:"D", text:"Increase the time window on the FortiSIEM rule.", correct:false,
+        why:"Faux, et même contre-productif : une fenêtre plus large accumule davantage d'événements, donc le seuil est atteint plus facilement et la règle se déclenche encore plus souvent." }
+    ],
+    summary: "Pour réduire le bruit d'une règle : augmenter le seuil COUNT(Matched Events) du sous-motif. Agrandir la fenêtre de temps fait l'inverse. Group By regroupe, il ne filtre pas.",
+    source: { label:"FortiSIEM – Creating a Rule : sous-motifs, filtres et conditions d'agrégation", url:"https://docs.fortinet.com/document/fortisiem/7.1.3/user-guide/647295" }
+  },
+  {
+    id: "search-and-or-04",
+    text: "Refer to the exhibit. You are investigating an issue with two destination IP addresses, but you are not getting any results from the search. Based on the filters shown in the exhibit, why is this search returning no results?",
+    exhibits: [ { type:"filter", title:"Event Attribute", rows:[
+        {attr:"Destination IP", op:"=", val:"10.10.10.1", next:"AND"},
+        {attr:"Destination IP", op:"=", val:"192.168.1.1", next:"AND"} ],
+        last:"2", unit:"Hours", limit:"100" } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"You are using the wrong Boolean operator in the Next column.", correct:true,
+        why:"Correct. Avec AND, un même événement devrait avoir à la fois 10.10.10.1 ET 192.168.1.1 comme Destination IP, ce qui est impossible : aucun résultat. Il faut OR pour obtenir les événements vers l'une ou l'autre adresse." },
+      { key:"B", text:"The two items are not grouped in parentheses ().", correct:false,
+        why:"Faux. Les parenthèses servent à fixer la priorité quand on mélange AND et OR. Avec deux conditions seulement, elles ne changent pas la logique : le vrai problème est l'opérateur AND." },
+      { key:"C", text:"You are using an invalid IP address in the Value column.", correct:false,
+        why:"Faux. 10.10.10.1 et 192.168.1.1 sont des adresses IPv4 valides ; une adresse invalide produirait une erreur de saisie, pas une recherche vide." },
+      { key:"D", text:"You are using an incorrect entry in the Operator column.", correct:false,
+        why:"Faux. L'opérateur « = » est correct pour comparer à une adresse précise. Le problème vient de la colonne Next (AND), pas de la colonne Operator." }
+    ],
+    summary: "Un attribut ne peut pas valoir deux adresses en même temps : deux conditions sur le même attribut se combinent avec OR. Le choix AND/OR se fait dans la colonne Next.",
+    source: { label:"FortiSIEM – Specifying search filters (colonne Next : AND/OR)", url:"https://docs.fortinet.com/document/fortisiem/7.1.5/user-guide/2859" }
+  },
+  {
+    id: "groupby-count-05",
+    text: "Refer to the exhibit. If you group these events by the Reporting IP, Event Type, and User attributes, how many results will FortiSIEM display?",
+    exhibits: [ { type:"table", title:"Events", cols:[{name:"Source IP"},{name:"Reporting Device"},{name:"Reporting IP"},{name:"Event Type"},{name:"User"},{name:"Count",num:true}],
+      rows:[ ["15.2.3.4","FW01","10.1.1.1","Logon","Mike","4"],
+             ["21.3.4.5","FW01","10.1.1.1","Logon","Bob","3"],
+             ["14.12.3.1","FW01","10.1.1.1","Logon","Alice","2"],
+             ["192.168.1.5","FW01","10.1.1.1","Logon","Alice","2"],
+             ["10.1.1.1","FW01","10.1.1.1","Logon","Bob","6"],
+             ["123.123.1.1","FW01","10.1.1.1","Logon","Mike","5"] ] } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"Five", correct:false,
+        why:"Faux. Aucune combinaison de Reporting IP, Event Type et User ne donne cinq groupes : il n'y a que trois utilisateurs distincts." },
+      { key:"B", text:"Two", correct:false,
+        why:"Faux. Il y a trois utilisateurs différents (Mike, Bob, Alice), donc trois groupes et non deux." },
+      { key:"C", text:"Six", correct:false,
+        why:"Faux. Six est le nombre de lignes du tableau, soit le résultat sans regroupement. Group By fusionne les lignes qui ont les mêmes valeurs sur les attributs choisis." },
+      { key:"D", text:"Three", correct:true,
+        why:"Correct. Reporting IP (10.1.1.1) et Event Type (Logon) sont identiques sur toutes les lignes ; seul User varie : Mike, Bob et Alice. Chaque combinaison distincte forme un groupe, soit 3 résultats." }
+    ],
+    summary: "Group By produit une ligne par combinaison distincte des attributs choisis. Ici deux attributs sont constants, le résultat dépend donc uniquement des utilisateurs distincts : 3.",
+    source: { label:"FortiSIEM – Group By and Display Fields (recherches agrégées)", url:"https://docs.fortinet.com/document/fortisiem/7.1.5/user-guide/2859" }
+  },
+  {
+    id: "groupby-display-06",
+    text: "Refer to the exhibit. What will FortiSIEM display if you apply the Group By and Display Fields configuration to a list of allowed firewall connections?",
+    exhibits: [ { type:"groupby", title:"Group By and Display Fields", rows:["Source IP","Destination IP","COUNT( Matched Events )"] } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"A list of connections between unique source and destination IP addresses", correct:true,
+        why:"Correct. Group By Source IP + Destination IP donne une ligne par paire unique source/destination, avec COUNT(Matched Events) qui indique combien de connexions autorisées ont eu lieu entre ces deux adresses." },
+      { key:"B", text:"A running count of connections, regardless of source or destination", correct:false,
+        why:"Faux. Un compteur global ignorant la source et la destination exigerait de n'avoir que COUNT, sans attribut de regroupement. Ici le regroupement se fait par paire d'adresses." },
+      { key:"C", text:"A list of connections ordered by destination IP address hit count", correct:false,
+        why:"Faux. La colonne Order est vide dans l'exhibit : aucun tri n'est demandé. De plus le regroupement porte sur la paire source/destination, pas sur la seule destination." },
+      { key:"D", text:"A list of connections ordered by the number of unique connections started by each source IP address", correct:false,
+        why:"Faux. Aucun tri n'est configuré (Order vide) et rien ne compte des connexions uniques par source : cela demanderait un COUNT DISTINCT et un ordre explicite." }
+    ],
+    summary: "Chaque attribut de la liste Group By définit la granularité des lignes ; COUNT(Matched Events) donne le nombre d'événements par groupe. Sans valeur dans Order, aucun tri n'est appliqué.",
+    source: { label:"FortiSIEM – Group By and Display Fields (recherches agrégées)", url:"https://docs.fortinet.com/document/fortisiem/7.1.5/user-guide/2859" }
+  },
+  {
+    id: "rule-bool-07",
+    text: "Refer to the exhibits. You are troubleshooting why the rule shown in the exhibits is generating incidents for successful Remote Desktop Protocol (RDP) connections with correct logins. It should only be triggering when a person fails a login three or more times to the target device when connecting with RDP. What is causing the rule to be triggered by correct login events?",
+    exhibits: [
+      { type:"subpattern", title:"Subpattern 1", name:"RDP_Connection",
+        filters:[{attr:"Destination TCP/UDP Port",op:"=",val:"3389",next:"AND"},{attr:"Event Type",op:"=",val:"FortiGate-traffic-forward"}],
+        agg:{attr:"COUNT(Matched Events)",op:">=",val:"1"}, groupBy:["User","Source IP"] },
+      { type:"subpattern", title:"Subpattern 2", name:"Failed_Logon",
+        filters:[{attr:"Event Type",op:"IN",val:"Group: Logon Failure"}],
+        agg:{attr:"COUNT(Matched Events)",op:">=",val:"3"}, groupBy:["User","Source IP","Destination IP"] },
+      { type:"ruleCond", title:"Rule Conditions", window:"300", bool:"OR", subpatterns:["RDP_Connection","Failed_Logon"],
+        relations:["RDP_Connection.User = Failed_Logon.User","RDP_Connection.Source IP = Failed_Logon.Source IP"] }
+    ],
+    multiple: false,
+    options: [
+      { key:"A", text:"The attribute types in the subpatterns do not match", correct:false,
+        why:"Faux. Les attributs reliés (User et Source IP) existent dans les deux sous-motifs et sont du même type. Si les types étaient incompatibles, la règle ne pourrait pas être enregistrée." },
+      { key:"B", text:"The RDP login is different from the login used to access the target device.", correct:false,
+        why:"Faux. Ce n'est pas ce que montre la configuration. L'incident apparaît même avec des connexions réussies, ce qui indique un problème de logique de la règle, pas de différence d'identifiants." },
+      { key:"C", text:"The subpattern relationship RDP_Connection:User = Failed_Logon:User never matches.", correct:false,
+        why:"Faux. Cette relation n'empêche pas le déclenchement : avec OR, elle ne s'applique que lorsque les deux sous-motifs sont satisfaits. Chaque sous-motif peut déclencher seul, relation ignorée." },
+      { key:"D", text:"The Boolean between the subpatterns is incorrect.", correct:true,
+        why:"Correct. La règle relie les deux sous-motifs par OR : une simple connexion RDP (sous-motif 1) suffit à créer l'incident, même sans échec de connexion. Il faut AND pour exiger à la fois la connexion RDP et au moins 3 échecs avec les mêmes User et Source IP." }
+    ],
+    summary: "OR signifie « P1 ou P2 » : un seul sous-motif suffit. Pour corréler une connexion RDP et au moins trois échecs de logon, on relie les sous-motifs par AND (ou FOLLOWED-BY pour imposer l'ordre) avec les relations sur User et Source IP.",
+    source: { label:"FortiSIEM – Creating a Rule : opérateurs AND, OR, FOLLOWED-BY entre sous-motifs", url:"https://docs.fortinet.com/document/fortisiem/7.1.3/user-guide/647295" }
+  },
+  {
+    id: "rule-window-08",
+    text: "You want to create a rule with multiple subpatterns but trigger an incident only if three different subpatterns are matched over a 24-hour period. Where must you define the time period that the rule uses to evaluate all the subpatterns?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Define the time window in each individual subpattern.", correct:false,
+        why:"Faux. Les sous-motifs définissent des filtres, des conditions d'agrégation et un Group By, mais pas la fenêtre de corrélation commune à toute la règle." },
+      { key:"B", text:"Define the time window under the General tab of the rule", correct:false,
+        why:"Faux. L'onglet General (Step 1) contient le nom, la description et le mode (Streaming ou Scheduled). Pour une règle Streaming, la fenêtre de corrélation se règle à l'étape des conditions." },
+      { key:"C", text:"Define the time window under the Define Condition tab of the rule", correct:true,
+        why:"Correct. À l'étape 2 (Define Condition), on saisit l'intervalle pendant lequel les conditions de la règle s'appliquent (« If this pattern occurs within … seconds »), avec la liste des sous-motifs et leurs relations. C'est la fenêtre d'évaluation de tous les sous-motifs. Attention : certains dumps donnent General, ce qui contredit l'interface." },
+      { key:"D", text:"Define the time window in the Define Action section of the rule.", correct:false,
+        why:"Faux. L'étape 3 (Define Action) règle la sévérité, la catégorie, les attributs d'incident, les exceptions et les conditions de clear, pas la fenêtre de corrélation." }
+    ],
+    summary: "Les trois étapes d'une règle : 1 General (nom, mode), 2 Define Condition (sous-motifs, relations et fenêtre de temps), 3 Define Action (incident, sévérité, clear, exceptions). La fenêtre commune se règle à l'étape 2.",
+    source: { label:"FortiSIEM – Creating a Rule : Step 2 Define Condition", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "automation-actions-09",
+    text: "Refer to the exhibit. According to the automation policy configuration shown in the exhibit, what happens if an associated rule triggers?",
+    exhibits: [ { type:"automation", title:"Automation Policy", name:"Automation",
+      severities:[["Low",true],["Medium",true],["High",true]],
+      scope:[["Rules","ANY"],["Time Range","ANY"],["Affected Items","ANY"],["Affected Orgs","ANY"]],
+      actions:[
+        ["Send Email / SMS / Webhook",true],
+        ["Run Remediation / Script",true],
+        ["Run Playbook on Incident Trigger",true],
+        ["Create Case when an incident is created",true],
+        ["Invoke an Integration Policy",false,"Run: no policy"],
+        ["Send SNMP message",false],
+        ["Send XML over HTTP(S)",false],
+        ["Open Remedy ticket",false],
+        ["Invoke FortiAI and update Comments",false] ] } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"FortiSIEM sends an email.", correct:false,
+        why:"Incomplet, donc faux. L'envoi d'email/webhook est bien coché, mais c'est une action parmi quatre cochées : elle n'est pas la seule exécutée." },
+      { key:"B", text:"FortiSIEM executes all the actions.", correct:true,
+        why:"Correct, au sens de toutes les actions cochées : notification (email/SMS/webhook), script de remédiation, playbook et création de cas s'exécutent quand une règle associée déclenche un incident. Les actions non cochées (SNMP, XML, Remedy, intégration, FortiAI) ne s'exécutent pas." },
+      { key:"C", text:"FortiSIEM runs everything except the playbook, because the playbook and the remediation script perform similar functions.", correct:false,
+        why:"Faux. Aucune règle d'exclusion mutuelle n'existe entre le playbook et le script de remédiation : ce sont deux actions indépendantes, toutes deux cochées, donc toutes deux exécutées." },
+      { key:"D", text:"FortiSIEM runs the remediation script.", correct:false,
+        why:"Incomplet, donc faux. Le script de remédiation s'exécute, mais en plus de la notification, du playbook et de la création de cas." }
+    ],
+    summary: "Une politique d'automatisation exécute chaque action cochée lorsque la règle déclenche : notification, script de remédiation, playbook (7.4) et création de cas. Les cases non cochées restent inactives.",
+    source: { label:"FortiSIEM – Automation Policy (actions) et Automation Services 7.4", url:"https://docs.fortinet.com/document/fortisiem/7.4.0/user-guide/727003" }
+  },
+  {
+    id: "ueba-agent-10",
+    text: "Which data collection method generates the most comprehensive information for FortiSIEM user entity and behavior analytics (UEBA) models?",
+    multiple: false,
+    options: [
+      { key:"A", text:"FortiSIEM Linux agent", correct:false,
+        why:"Faux. L'agent Linux collecte des journaux et des fichiers surveillés ; il ne produit pas la télémétrie UEBA couvrant les cinq zones (user, process, device, resources, action)." },
+      { key:"B", text:"Windows UEBA agent", correct:true,
+        why:"Correct. L'agent Windows avec UEBA activé capture les cinq zones de télémétrie (user, process, device, resources, action) utilisées par les modèles ML : c'est la source la plus complète pour l'analyse comportementale." },
+      { key:"C", text:"Windows Sysmon", correct:false,
+        why:"Faux. Sysmon fournit des événements détaillés de processus et réseau, utiles en détection, mais ce n'est pas la collecte dédiée UEBA qui couvre les cinq zones." },
+      { key:"D", text:"Linux log", correct:false,
+        why:"Faux. Les journaux Linux (syslog) sont une source limitée : ils ne portent pas la télémétrie complète de comportement des utilisateurs et des entités." }
+    ],
+    summary: "Pour UEBA, la collecte la plus complète vient de l'agent Windows avec UEBA activé, qui remonte user, process, device, resources et action.",
+    source: { label:"FortiSIEM 7.4.0 – FortiSIEM UEBA Telemetry", url:"https://docs.fortinet.com/document/fortisiem/7.4.0/agentless-ztna-with-fortisiem-ueba-and-fortigate/477613/fortisiem-ueba-telemetry" }
+  },
+  {
+    id: "incident-status-11",
+    text: "What are four incident status options on FortiSIEM?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Active, cleared, false negative, false positive", correct:false,
+        why:"Faux. « False positive » est une valeur de Resolution (None, True Positive, False Positive), pas un statut. « False negative » n'existe pas dans FortiSIEM." },
+      { key:"B", text:"Active, auto cleared, cleared manually, system cleared", correct:true,
+        why:"Correct. Les statuts d'incident sont : Active (en cours), Auto Cleared (levé par la condition de clear de la règle), Manually Cleared (levé par un utilisateur) et System Cleared (levé par le système). L'API les code 0, 1, 2 et 3." },
+      { key:"C", text:"Active, auto closed, closed manually, system closed", correct:false,
+        why:"Faux. FortiSIEM parle de « cleared » (levé), pas de « closed ». Le terme « closed » concerne plutôt l'état d'un ticket externe." },
+      { key:"D", text:"Active, closed, cleared, resolved", correct:false,
+        why:"Faux. Ces valeurs ne correspondent pas aux statuts officiels. Attention : certains dumps donnent cette réponse, mais la documentation liste Active, Auto/Manually/System Cleared." }
+    ],
+    summary: "Statuts d'un incident : Active, Auto Cleared, Manually Cleared, System Cleared (0 à 3). La Resolution (True Positive, False Positive) est un attribut distinct. Les versions récentes ajoutent aussi Externally Cleared.",
+    source: { label:"FortiSIEM – Incident status (User Guide 7.2.5)", url:"https://docs2.fortinet.com/document/fortisiem/7.2.5/user-guide/701048" }
   }
 ];
 
 /* ---------------- Logique ---------------- */
 const $ = id => document.getElementById(id);
-let idx = 0, results = [], student = "";
+let idx = 0, results = [], student = "", locked = false;
 
 function show(screen){ ["screen-start","screen-quiz","screen-end"].forEach(s => $(s).classList.toggle("hidden", s!==screen)); }
 
+function startQuiz(name){ student = name; idx = 0; results = []; show("screen-quiz"); renderQuestion(); }
 $("btn-start").onclick = () => {
-  student = $("name").value.trim();
-  if(!student){ $("name").focus(); $("name").style.borderColor="var(--ko)"; return; }
-  idx = 0; results = []; show("screen-quiz"); renderQuestion();
+  const n = $("name").value.trim();
+  if(!n){ $("name").focus(); $("name").style.borderColor="var(--ko)"; return; }
+  startQuiz(n);
 };
+$("btn-teacher").onclick = () => { document.body.classList.add("proj"); startQuiz("Classe (projection)"); };
 $("name").addEventListener("keydown", e => { if(e.key==="Enter") $("btn-start").click(); });
 
+function renderExhibits(q){
+  const wrap = $("exwrap"), grid = $("qgrid");
+  wrap.innerHTML = "";
+  const list = q.exhibits || [];
+  grid.classList.toggle("has-ex", list.length>0);
+  wrap.classList.toggle("hidden", list.length===0);
+  const nodes = list.map(ex => {
+    const div = document.createElement("div");
+    div.innerHTML = EX[ex.type](ex);
+    const node = div.firstElementChild;
+    node.title = "Cliquer pour agrandir";
+    node.onclick = () => { $("zoom").querySelector(".zin").innerHTML = node.outerHTML.replace('cursor:zoom-in',''); $("zoom").style.display="flex"; };
+    return node;
+  });
+  if(nodes.length>1){
+    const bar = document.createElement("div"); bar.className="extabs";
+    nodes.forEach((n,i) => {
+      const b = document.createElement("button"); b.className = "ghost extab"; b.textContent = list[i].title;
+      b.onclick = () => { nodes.forEach((m,j)=>m.classList.toggle("hidden", j!==i)); bar.querySelectorAll("button").forEach((x,j)=>x.classList.toggle("active", j===i)); };
+      bar.appendChild(b);
+    });
+    wrap.appendChild(bar);
+    nodes.forEach(n => wrap.appendChild(n));
+    bar.firstChild.click();
+  } else nodes.forEach(n => wrap.appendChild(n));
+}
+
 function renderQuestion(){
-  const q = QUESTIONS[idx];
+  const q = QUESTIONS[idx]; locked = false;
   $("counter").textContent = `Question ${idx+1} / ${QUESTIONS.length}`;
   $("who").textContent = student;
   $("bar").style.width = (idx/QUESTIONS.length*100)+"%";
   $("qtext").textContent = q.text;
   const nbOk = q.options.filter(o=>o.correct).length;
-  $("qhint").textContent = q.multiple ? `Plusieurs réponses possibles (${nbOk} attendues).` : "Une seule réponse.";
-  const img = $("qimg");
-  if(q.image){ img.src=q.image; img.classList.remove("hidden"); } else img.classList.add("hidden");
+  $("qhint").textContent = q.multiple ? `Plusieurs réponses : choisis-en ${nbOk}.` : "Une seule réponse.";
+  renderExhibits(q);
   $("feedback").innerHTML = "";
   $("btn-validate").classList.remove("hidden"); $("btn-validate").disabled = true;
   $("btn-next").classList.add("hidden");
@@ -161,15 +531,20 @@ function renderQuestion(){
     lab.innerHTML = `<div class="row"><input type="${q.multiple?"checkbox":"radio"}" name="opt" value="${o.key}">
       <span class="letter">${o.key}.</span><span class="otext"></span></div>`;
     lab.querySelector(".otext").textContent = o.text;
-    lab.querySelector("input").onchange = () => {
-      box.querySelectorAll(".opt").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
-      $("btn-validate").disabled = !box.querySelector("input:checked");
-    };
+    lab.querySelector("input").onchange = refreshSel;
     box.appendChild(lab);
   });
+  window.scrollTo({top:0});
+}
+function refreshSel(){
+  const box = $("options");
+  box.querySelectorAll(".opt").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
+  $("btn-validate").disabled = !box.querySelector("input:checked");
 }
 
-$("btn-validate").onclick = () => {
+function validate(){
+  if(locked || $("btn-validate").disabled) return;
+  locked = true;
   const q = QUESTIONS[idx];
   const chosen = [...document.querySelectorAll("#options input:checked")].map(i=>i.value);
   const good = q.options.filter(o=>o.correct).map(o=>o.key);
@@ -185,15 +560,15 @@ $("btn-validate").onclick = () => {
     else if(o.correct && !picked){ cls="miss"; tag="À cocher"; }
     else if(!o.correct && picked){ cls="ko"; tag="Mauvais choix"; }
     else { cls=""; tag=""; }
-    if(cls){ lab.classList.add(cls); }
-    if(tag){ lab.querySelector(".otext").insertAdjacentHTML("afterend", `<span class="tag ${cls}">${tag}</span>`); }
+    if(cls) lab.classList.add(cls);
+    if(tag) lab.querySelector(".otext").insertAdjacentHTML("afterend", `<span class="tag ${cls}">${tag}</span>`);
     const why = document.createElement("div"); why.className="why"; why.textContent = o.why;
     lab.appendChild(why);
   });
 
   $("feedback").innerHTML =
-    `<div class="verdict ${isOk?"ok":"ko"}">${isOk?"✔ Réponse correcte !":"✘ Réponse incorrecte."} ${isOk?"":`Bonnes réponses : ${good.join(" + ")}.`}</div>
-     <p style="margin:12px 0 0"><b>À retenir :</b> <span id="sum"></span></p>
+    `<div class="verdict ${isOk?"ok":"ko"}">${isOk?"✔ Réponse correcte !":`✘ Réponse incorrecte. Bonnes réponses : ${good.join(" + ")}.`}</div>
+     <p class="summary"><b>À retenir :</b> <span id="sum"></span></p>
      <p class="source">Source : <a target="_blank" rel="noopener" href="${q.source.url}">${q.source.label}</a></p>`;
   $("sum").textContent = q.summary;
 
@@ -201,24 +576,26 @@ $("btn-validate").onclick = () => {
   $("btn-next").classList.remove("hidden");
   $("btn-next").textContent = (idx===QUESTIONS.length-1) ? "Voir mon résultat" : "Question suivante";
   $("feedback").scrollIntoView({behavior:"smooth", block:"nearest"});
-};
+}
+$("btn-validate").onclick = validate;
 
-$("btn-next").onclick = () => {
+function next(){
   if(idx < QUESTIONS.length-1){ idx++; renderQuestion(); }
   else finish();
-};
+}
+$("btn-next").onclick = next;
 
 function finish(){
   $("bar").style.width = "100%";
   const n = results.filter(r=>r.ok).length;
   $("score").textContent = `${n} / ${QUESTIONS.length}`;
-  $("recap").innerHTML = `<table><tr><th>Question</th><th>Résultat</th></tr>` +
+  $("recap").innerHTML = `<table class="rec"><tr><th>Question</th><th>Résultat</th></tr>` +
     results.map((r,i)=>`<tr><td>${i+1}</td><td>${r.ok?"✔ Correct":"✘ Incorrect"}</td></tr>`).join("") + `</table>`;
   submitResult({ student, score:n, total:QUESTIONS.length, answers:results, at:new Date().toISOString() });
   show("screen-end");
 }
 
-/* Point d'ancrage : ici on branchera la base de données (Supabase/Firebase)
+/* Point d'ancrage : brancher ici la base de données (Supabase/Firebase)
    pour que l'enseignant voie les résultats en direct. En mode test : stockage local. */
 function submitResult(payload){
   try{
@@ -226,12 +603,34 @@ function submitResult(payload){
     all.push(payload); localStorage.setItem("fsiem74_results", JSON.stringify(all));
   }catch(e){}
 }
-
 $("btn-restart").onclick = () => { show("screen-start"); };
 
-/* Zoom image */
-$("qimg").onclick = () => { const z=$("zoom"); z.querySelector("img").src=$("qimg").src; z.style.display="flex"; };
+/* Projection, plein écran, zoom, clavier */
+function toggleProj(){ document.body.classList.toggle("proj"); $("btn-proj").textContent = document.body.classList.contains("proj") ? "🖥 Quitter projection" : "🖥 Mode projection"; }
+function toggleFS(){ try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){} }
+$("btn-proj").onclick = toggleProj; $("btn-fs").onclick = toggleFS;
 $("zoom").onclick = () => { $("zoom").style.display="none"; };
+
+document.addEventListener("keydown", e => {
+  if(e.target.tagName==="INPUT" && e.target.type==="text") return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k==="escape"){ $("zoom").style.display="none"; return; }
+  if(k==="p"){ toggleProj(); return; }
+  if(k==="f"){ toggleFS(); return; }
+  if($("screen-quiz").classList.contains("hidden")) return;
+  if(k==="enter"||k===" "||k==="arrowright"){
+    e.preventDefault();
+    if(!$("btn-next").classList.contains("hidden")) next(); else validate();
+    return;
+  }
+  const q = QUESTIONS[idx];
+  if(!locked && /^[a-d1-4]$/.test(k)){
+    const key = "ABCD"["abcd".includes(k) ? "abcd".indexOf(k) : "1234".indexOf(k)];
+    const inp = document.querySelector(`#options input[value="${key}"]`);
+    if(inp){ if(q.multiple) inp.checked = !inp.checked; else inp.checked = true; refreshSel(); }
+  }
+});
 </script>
 </body>
 </html>
