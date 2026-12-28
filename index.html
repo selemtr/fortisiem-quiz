@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révision FortiSIEM 7.4 – Quiz interactif</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1c2430; --muted:#5b6675; --line:#dde2ea;
+    --brand:#da291c; --brand-d:#b01f14; --ok:#1b7f3b; --ok-bg:#e8f6ec; --ko:#b3261e; --ko-bg:#fdecea; --miss:#a15c00; --miss-bg:#fff4e0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#12161c; --card:#1b212a; --ink:#e8ecf2; --muted:#9aa6b6; --line:#2c3541;
+      --ok:#5fd07f; --ok-bg:#16301f; --ko:#ff8a80; --ko-bg:#3a1b19; --miss:#ffc266; --miss-bg:#3a2a10;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:14px 20px}
+  header h1{margin:0;font-size:1.15rem;font-weight:650}
+  header small{opacity:.9}
+  main{max-width:820px;margin:24px auto;padding:0 16px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:16px}
+  .progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:6px}
+  .progress>div{height:100%;background:var(--brand);width:0;transition:width .3s}
+  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:14px}
+  .qtext{font-size:1.1rem;font-weight:600;margin:0 0 6px}
+  .hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+  .qimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:6px 0 14px;cursor:zoom-in}
+  .opt{display:block;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+  .opt:hover{border-color:var(--brand)}
+  .opt .row{display:flex;gap:12px;align-items:flex-start}
+  .opt input{margin-top:5px;accent-color:var(--brand)}
+  .opt .letter{font-weight:700;min-width:1.2em}
+  .opt.sel{border-color:var(--brand);background:rgba(218,41,28,.06)}
+  .opt.locked{cursor:default}
+  .opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+  .opt.ko{border-color:var(--ko);background:var(--ko-bg)}
+  .opt.miss{border-color:var(--miss);background:var(--miss-bg)}
+  .tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 9px;margin-left:8px;vertical-align:middle}
+  .tag.ok{background:var(--ok);color:#fff}.tag.ko{background:var(--ko);color:#fff}.tag.miss{background:var(--miss);color:#fff}
+  .why{margin:10px 0 0 30px;font-size:.95rem;color:var(--ink);border-left:3px solid var(--line);padding-left:10px}
+  .verdict{border-radius:10px;padding:12px 14px;margin:16px 0 0;font-weight:600}
+  .verdict.ok{background:var(--ok-bg);color:var(--ok)}
+  .verdict.ko{background:var(--ko-bg);color:var(--ko)}
+  .source{margin-top:14px;font-size:.9rem;color:var(--muted)}
+  .source a{color:var(--brand)}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 20px;cursor:pointer}
+  .primary{background:var(--brand);color:#fff}.primary:hover{background:var(--brand-d)}
+  .primary:disabled{opacity:.45;cursor:not-allowed}
+  .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+  .score{font-size:2.6rem;font-weight:800;margin:4px 0}
+  .hidden{display:none}
+  #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+  #zoom img{max-width:96vw;max-height:94vh}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.95rem}
+  td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Révision FortiSIEM 7.4 · Quiz interactif</h1>
+  <small>Mode test : 1 question · corrections basées sur la documentation officielle Fortinet</small>
+</header>
+<main>
+
+  <section id="screen-start" class="card">
+    <h2 style="margin-top:0">Bienvenue 👋</h2>
+    <p>Réponds aux questions, puis valide : chaque choix est corrigé et expliqué avec la documentation officielle FortiSIEM 7.4.</p>
+    <label for="name"><b>Ton nom et prénom</b></label>
+    <input id="name" type="text" placeholder="Ex. Ben Ali Sarra" autocomplete="name">
+    <div class="actions"><button id="btn-start" class="primary">Commencer</button></div>
+  </section>
+
+  <section id="screen-quiz" class="hidden">
+    <div class="card">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="meta"><span id="counter"></span><span id="who"></span></div>
+      <p class="qtext" id="qtext"></p>
+      <p class="hint" id="qhint"></p>
+      <img id="qimg" class="qimg hidden" alt="Illustration de la question">
+      <div id="options"></div>
+      <div id="feedback"></div>
+      <div class="actions">
+        <button id="btn-validate" class="primary" disabled>Valider</button>
+        <button id="btn-next" class="primary hidden">Question suivante</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-end" class="card hidden">
+    <h2 style="margin-top:0">Résultat</h2>
+    <div class="score" id="score"></div>
+    <div id="recap"></div>
+    <div class="actions"><button id="btn-restart" class="ghost">Recommencer</button></div>
+  </section>
+</main>
+<div id="zoom"><img alt=""></div>
+
+<script>
+/* ============================================================
+   BANQUE DE QUESTIONS (une seule source de vérité)
+   - image : chemin optionnel d'une capture (ex. "img/q12.png")
+   - why   : explication par option, d'après la doc officielle
+   ============================================================ */
+const QUESTIONS = [
+  {
+    id: "ueba-areas-01",
+    text: "Parmi les zones de données suivantes, lesquelles pouvez-vous utiliser pour les modèles de machine learning d'analyse du comportement des utilisateurs et des entités (UEBA) ? (Choisissez-en deux.)",
+    image: null,
+    multiple: true,
+    options: [
+      { key:"A", text:"location (localisation)", correct:false,
+        why:"Faux. La localisation n'est pas l'une des cinq zones de télémétrie UEBA. FortiSIEM exploite la géolocalisation ailleurs (règles de connexions simultanées depuis deux pays, par exemple), mais ce n'est pas une zone de données de l'agent UEBA." },
+      { key:"B", text:"resources (ressources)", correct:true,
+        why:"Correct. « Resources » fait partie des cinq zones que l'agent UEBA capture pour alimenter les modèles ML : ce sont les ressources auxquelles l'utilisateur accède." },
+      { key:"C", text:"process (processus)", correct:true,
+        why:"Correct. « Process » est l'une des cinq zones de télémétrie UEBA : les processus lancés et arrêtés sur le poste servent à bâtir le comportement de référence." },
+      { key:"D", text:"network (réseau)", correct:false,
+        why:"Faux. « Network » ne figure pas parmi les cinq zones capturées par l'agent UEBA. Les cinq zones sont : user, process, device, resources et action." }
+    ],
+    summary: "Avec UEBA activé, l'agent FortiSIEM capture cinq zones clés utilisées par les modèles ML : user, process, device, resources et action. Les bonnes réponses sont donc resources et process.",
+    source: {
+      label: "Documentation officielle FortiSIEM 7.4.0 – FortiSIEM UEBA Telemetry",
+      url: "https://docs.fortinet.com/document/fortisiem/7.4.0/agentless-ztna-with-fortisiem-ueba-and-fortigate/477613/fortisiem-ueba-telemetry"
+    }
+  }
+];
+
+/* ---------------- Logique ---------------- */
+const $ = id => document.getElementById(id);
+let idx = 0, results = [], student = "";
+
+function show(screen){ ["screen-start","screen-quiz","screen-end"].forEach(s => $(s).classList.toggle("hidden", s!==screen)); }
+
+$("btn-start").onclick = () => {
+  student = $("name").value.trim();
+  if(!student){ $("name").focus(); $("name").style.borderColor="var(--ko)"; return; }
+  idx = 0; results = []; show("screen-quiz"); renderQuestion();
+};
+$("name").addEventListener("keydown", e => { if(e.key==="Enter") $("btn-start").click(); });
+
+function renderQuestion(){
+  const q = QUESTIONS[idx];
+  $("counter").textContent = `Question ${idx+1} / ${QUESTIONS.length}`;
+  $("who").textContent = student;
+  $("bar").style.width = (idx/QUESTIONS.length*100)+"%";
+  $("qtext").textContent = q.text;
+  const nbOk = q.options.filter(o=>o.correct).length;
+  $("qhint").textContent = q.multiple ? `Plusieurs réponses possibles (${nbOk} attendues).` : "Une seule réponse.";
+  const img = $("qimg");
+  if(q.image){ img.src=q.image; img.classList.remove("hidden"); } else img.classList.add("hidden");
+  $("feedback").innerHTML = "";
+  $("btn-validate").classList.remove("hidden"); $("btn-validate").disabled = true;
+  $("btn-next").classList.add("hidden");
+  const box = $("options"); box.innerHTML = "";
+  q.options.forEach(o => {
+    const lab = document.createElement("label");
+    lab.className = "opt"; lab.dataset.key = o.key;
+    lab.innerHTML = `<div class="row"><input type="${q.multiple?"checkbox":"radio"}" name="opt" value="${o.key}">
+      <span class="letter">${o.key}.</span><span class="otext"></span></div>`;
+    lab.querySelector(".otext").textContent = o.text;
+    lab.querySelector("input").onchange = () => {
+      box.querySelectorAll(".opt").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
+      $("btn-validate").disabled = !box.querySelector("input:checked");
+    };
+    box.appendChild(lab);
+  });
+}
+
+$("btn-validate").onclick = () => {
+  const q = QUESTIONS[idx];
+  const chosen = [...document.querySelectorAll("#options input:checked")].map(i=>i.value);
+  const good = q.options.filter(o=>o.correct).map(o=>o.key);
+  const isOk = chosen.length===good.length && good.every(k=>chosen.includes(k));
+  results.push({ id:q.id, chosen, ok:isOk });
+
+  document.querySelectorAll("#options .opt").forEach(lab => {
+    const o = q.options.find(x=>x.key===lab.dataset.key);
+    const picked = chosen.includes(o.key);
+    lab.classList.add("locked"); lab.querySelector("input").disabled = true;
+    let cls, tag;
+    if(o.correct && picked){ cls="ok"; tag="Bonne réponse"; }
+    else if(o.correct && !picked){ cls="miss"; tag="À cocher"; }
+    else if(!o.correct && picked){ cls="ko"; tag="Mauvais choix"; }
+    else { cls=""; tag=""; }
+    if(cls){ lab.classList.add(cls); }
+    if(tag){ lab.querySelector(".otext").insertAdjacentHTML("afterend", `<span class="tag ${cls}">${tag}</span>`); }
+    const why = document.createElement("div"); why.className="why"; why.textContent = o.why;
+    lab.appendChild(why);
+  });
+
+  $("feedback").innerHTML =
+    `<div class="verdict ${isOk?"ok":"ko"}">${isOk?"✔ Réponse correcte !":"✘ Réponse incorrecte."} ${isOk?"":`Bonnes réponses : ${good.join(" + ")}.`}</div>
+     <p style="margin:12px 0 0"><b>À retenir :</b> <span id="sum"></span></p>
+     <p class="source">Source : <a target="_blank" rel="noopener" href="${q.source.url}">${q.source.label}</a></p>`;
+  $("sum").textContent = q.summary;
+
+  $("btn-validate").classList.add("hidden");
+  $("btn-next").classList.remove("hidden");
+  $("btn-next").textContent = (idx===QUESTIONS.length-1) ? "Voir mon résultat" : "Question suivante";
+  $("feedback").scrollIntoView({behavior:"smooth", block:"nearest"});
+};
+
+$("btn-next").onclick = () => {
+  if(idx < QUESTIONS.length-1){ idx++; renderQuestion(); }
+  else finish();
+};
+
+function finish(){
+  $("bar").style.width = "100%";
+  const n = results.filter(r=>r.ok).length;
+  $("score").textContent = `${n} / ${QUESTIONS.length}`;
+  $("recap").innerHTML = `<table><tr><th>Question</th><th>Résultat</th></tr>` +
+    results.map((r,i)=>`<tr><td>${i+1}</td><td>${r.ok?"✔ Correct":"✘ Incorrect"}</td></tr>`).join("") + `</table>`;
+  submitResult({ student, score:n, total:QUESTIONS.length, answers:results, at:new Date().toISOString() });
+  show("screen-end");
+}
+
+/* Point d'ancrage : ici on branchera la base de données (Supabase/Firebase)
+   pour que l'enseignant voie les résultats en direct. En mode test : stockage local. */
+function submitResult(payload){
+  try{
+    const all = JSON.parse(localStorage.getItem("fsiem74_results")||"[]");
+    all.push(payload); localStorage.setItem("fsiem74_results", JSON.stringify(all));
+  }catch(e){}
+}
+
+$("btn-restart").onclick = () => { show("screen-start"); };
+
+/* Zoom image */
+$("qimg").onclick = () => { const z=$("zoom"); z.querySelector("img").src=$("qimg").src; z.style.display="flex"; };
+$("zoom").onclick = () => { $("zoom").style.display="none"; };
+</script>
+</body>
+</html>
