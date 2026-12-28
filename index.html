@@ -3080,6 +3080,187 @@ const QUESTIONS = [
     ],
     summary: "Chaîne UEBA → FortiGate : règle UEBA → watchlist FortiSIEM (Fabric Threats) → threat feed IP de la FortiGate (External Connector, mise à jour périodique) → politique de blocage.",
     source: { label:"FortiSIEM – Integrate Watch Lists into FortiGate", url:"https://docs.fortinet.com/document/fortisiem/7.1.1/agentless-ztna-with-fortisiem-ueba-and-fortigate/76512/integrate-watchlists-into-fortigate" }
+  },
+  {
+    id: "parser-eventtype-22",
+    text: "Refer to the exhibit. Which event type attribute value will the FortiSIEM parser save for this event?",
+    multiple: false,
+    exhibits: [{ type:"dialog", title:"Event Details – Raw Event Log", fields:[["Raw Event Log","[PH_DEV_MON_SYS_UPTIME]:[eventSeverity]=PHL_INFO,[fileName]=phPerfJob.cpp,[lineNumber]=1139,[hostName]=FGT_Aviation,[hostIpAddr]=10.0.3.254,[sysUpTime]=4353,[sysUpTimePct]=100.000000,[sysDownTime]=0,[pollIntv]=56,[phLogDetail]="]], ok:"Close" }],
+    options: [
+      { key:"A", text:"sysUpTime", correct:false,
+        why:"Faux. « sysUpTime » est un attribut (une paire clé=valeur de l'événement, ici 4353) et non le type de l'événement." },
+      { key:"B", text:"PH_DEV_MON_SYS_UPTIME", correct:true,
+        why:"Correct. Dans ce format interne FortiSIEM, le nom placé entre crochets au début du message est le type d'événement ; les paires [clé]=valeur qui suivent sont les attributs." },
+      { key:"C", text:"phLogDetail", correct:false,
+        why:"Faux. « phLogDetail » est un attribut de l'événement (ici vide), pas son type." },
+      { key:"D", text:"PHL_INFO", correct:false,
+        why:"Faux. « PHL_INFO » est la valeur de l'attribut eventSeverity : elle indique la gravité de l'événement, pas son type." }
+    ],
+    summary: "Dans un événement interne FortiSIEM, le premier terme entre crochets est le type d'événement (ici PH_DEV_MON_SYS_UPTIME) ; le reste est une liste d'attributs [clé]=valeur.",
+    source: { label:"FortiSIEM – Parser et attributs d'événement (exhibit)", url:"https://docs2.fortinet.com/document/fortisiem/7.4.1/user-guide/956470" }
+  },
+  {
+    id: "groupby-unique-23",
+    text: "Refer to the exhibit. If you group these events by the User and Count attributes, how many unique results will FortiSIEM display?",
+    multiple: false,
+    exhibits: [{ type:"table", title:"Events", cols:[{name:"Source IP"},{name:"Reporting Device"},{name:"Reporting IP"},{name:"Event Type"},{name:"User"},{name:"Count",num:true}],
+      rows:[["15.2.3.4","FW01","10.1.1.1","Logon","Mike","4"],["21.3.4.5","FW01","10.1.1.1","Logon","Bob","3"],["14.12.3.1","FW01","10.1.1.1","Logon","Alice","2"],["192.168.1.5","FW01","10.1.1.1","Logon","Alice","2"],["10.1.1.1","FW01","10.1.1.1","Logon","Bob","6"],["123.123.1.1","FW01","10.1.1.1","Logon","Mike","5"]] }],
+    options: [
+      { key:"A", text:"Four", correct:false,
+        why:"Faux. Il faudrait que deux autres combinaisons soient identiques ; or seules les deux lignes Alice/2 le sont." },
+      { key:"B", text:"Six", correct:false,
+        why:"Faux. Six résultats supposeraient que chaque ligne ait une combinaison unique ; or Alice/2 apparaît deux fois, ces lignes sont regroupées." },
+      { key:"C", text:"Five", correct:true,
+        why:"Correct. Les combinaisons User/Count sont Mike/4, Bob/3, Alice/2, Alice/2, Bob/6, Mike/5. Les deux lignes Alice/2 fusionnent en un seul résultat : 5 résultats." },
+      { key:"D", text:"Three", correct:false,
+        why:"Faux. Trois résultats correspondraient à un regroupement par User seul (Mike, Bob, Alice). Ici Count est aussi dans le Group By : Bob/3 et Bob/6, ou Mike/4 et Mike/5, restent distincts." }
+    ],
+    summary: "Un Group By produit une ligne par combinaison unique de toutes les valeurs de ses attributs. Ajouter un attribut au regroupement peut donc augmenter le nombre de résultats.",
+    source: { label:"FortiSIEM – Group By and Display Fields", url:"https://docs.fortinet.com/document/fortisiem/7.5.0/user-guide/909482" }
+  },
+  {
+    id: "mitre-coverage-24",
+    text: "Which two categories can you map to the MITRE ATT&CK coverage tables on FortiSIEM? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"Incidents", correct:true,
+        why:"Correct. La vue « Incident Coverage » (INCIDENTS > MITRE ATT&CK) classe les incidents détectés selon les tactiques et techniques MITRE." },
+      { key:"B", text:"CMDB Entries", correct:false,
+        why:"Faux. Les éléments de la CMDB (équipements, utilisateurs) ne sont pas associés aux tactiques ou techniques MITRE." },
+      { key:"C", text:"Rules", correct:true,
+        why:"Correct. Chaque règle (native ou personnalisée) peut être associée à des techniques MITRE ; la vue « Rule Coverage » montre le pourcentage de techniques couvertes par les règles." },
+      { key:"D", text:"Threats", correct:false,
+        why:"Faux. « Threats » n'est pas une catégorie de ces tables de couverture : elles portent sur les règles et sur les incidents." },
+      { key:"E", text:"Procedures", correct:false,
+        why:"Faux. Le référentiel de FortiSIEM descend jusqu'au niveau des techniques, pas des procédures." }
+    ],
+    summary: "Le menu INCIDENTS > MITRE ATT&CK propose deux vues de couverture : Rule Coverage (règles) et Incident Coverage (incidents), en version IT ou ICS.",
+    source: { label:"FortiSIEM – MITRE ATT&CK View (Rule Coverage, Incident Coverage)", url:"https://docs.fortinet.com/document/fortisiem/7.3.2/user-guide/369003" }
+  },
+  {
+    id: "multi-rules-25",
+    text: "When selecting multiple rules at once on FortiSIEM, which actions can you perform?",
+    multiple: false,
+    options: [
+      { key:"A", text:"You can change the severity, activate, or deactivate multiple rules at a time.", correct:true,
+        why:"Correct. Avec RESOURCES > Rules > Edit > Multiple Rules, le panneau « Select Actions » permet de changer la sévérité et d'activer ou de désactiver les règles sélectionnées en une seule opération." },
+      { key:"B", text:"You can view, edit, or activate only one rule at a time.", correct:false,
+        why:"Faux. L'édition multiple existe justement pour traiter plusieurs règles en une fois." },
+      { key:"C", text:"You can only activate or deactivate multiple rules at a time.", correct:false,
+        why:"Faux. Activer/désactiver n'est pas la seule action : la sévérité peut aussi être modifiée." },
+      { key:"D", text:"You can only change the severity of multiple rules at a time.", correct:false,
+        why:"Faux. L'activation et la désactivation sont aussi possibles dans la même fenêtre." }
+    ],
+    summary: "Edit > Multiple Rules : choisir les règles dans l'arborescence, puis changer la sévérité et/ou l'état actif en un clic.",
+    source: { label:"FortiSIEM – Activating/Deactivating Multiple Rules", url:"https://docs.fortinet.com/document/fortisiem/7.0.0/user-guide/327251" }
+  },
+  {
+    id: "lookup-watchlist-26",
+    text: "What is one difference between a lookup table and a watchlist?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Watch list entries do not expire, lookup table entries have a defined lifetime.", correct:false,
+        why:"Faux. La durée de vie n'est pas le critère distinctif retenu : ce qui différencie les deux objets est leur structure (une seule liste de valeurs contre plusieurs colonnes)." },
+      { key:"B", text:"A lookup table requires a parser to be able to query and interpret the data, a watchlist does not require a parser.", correct:false,
+        why:"Faux. Ni l'une ni l'autre n'a besoin d'un parseur : leurs données sont créées dans FortiSIEM (GUI, CSV, rapport, API)." },
+      { key:"C", text:"A watchlist can be updated through an API, and a lookup table cannot.", correct:false,
+        why:"Faux. Les deux disposent d'une API : FortiSIEM fournit une API REST pour gérer les lookup tables et une API de gestion des watchlists." },
+      { key:"D", text:"A lookup table can have multiple columns, and a watchlist only has one.", correct:true,
+        why:"Correct. Une lookup table contient jusqu'à cinq clés et autant de colonnes de valeurs que nécessaire ; une watchlist est une simple liste de valeurs (IP, chaînes…) sans structure clé/valeur." }
+    ],
+    summary: "Watchlist = liste simple de valeurs (alimentable par règles ou journaux). Lookup table = table multi-colonnes (jusqu'à 5 clés + valeurs), alimentable par rapport, CSV, GUI ou API.",
+    source: { label:"FortiSIEM 6.4 – Lookup Tables (blog Fortinet) et Watch Lists", url:"https://community.fortinet.com/blogs-103/fortisiem-6-4-lookup-tables-124724" }
+  },
+  {
+    id: "vpn-outside-27",
+    text: "Refer to the exhibit. What is this rule attempting to match?",
+    multiple: false,
+    exhibits: [{ type:"subpattern", title:"Rule Subpattern", name:"VPNLoginOutside",
+      filters:[{attr:"Event Type",op:"IN",val:"EventTypes: VPN Logon Failure",next:"AND"},{attr:"Source Country",op:"NOT IN",val:"GeoCountries: My Home",next:"AND"}],
+      agg:{attr:"COUNT(Matched Events)",op:">=",val:"3"}, groupBy:["Source IP","User"] }],
+    options: [
+      { key:"A", text:"Failed VPN logon attempts from three or more different outside countries.", correct:false,
+        why:"Faux. Le regroupement se fait par Source IP et User, pas par pays ; le seuil de 3 compte les événements d'un même couple IP/utilisateur." },
+      { key:"B", text:"Failed VPN logon attempts from three or more different sources inside the home country.", correct:false,
+        why:"Faux. Le filtre « Source Country NOT IN GeoCountries: My Home » exclut le pays d'origine : les sources sont à l'extérieur." },
+      { key:"C", text:"Excessive VPN logon failures from a source inside the home country.", correct:false,
+        why:"Faux. Pays d'origine exclu (NOT IN) : la source n'est pas dans le pays d'origine." },
+      { key:"D", text:"Failed VPN logon events from a source outside the home country.", correct:true,
+        why:"Correct. Les filtres retiennent les échecs de connexion VPN dont le pays source n'est pas dans le groupe « My Home », et la règle déclenche à partir de 3 événements (COUNT >= 3) pour une même IP source et un même utilisateur." }
+    ],
+    summary: "Lire une règle ligne par ligne : filtres (échecs VPN, source hors du pays d'origine), agrégat (COUNT >= 3) et Group By (Source IP, User).",
+    source: { label:"FortiSIEM – Rule definition (filters, aggregate, group by)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "scheduled-8h-28",
+    text: "Rules on FortiSIEM are usually processed as events are collected (streaming). How can you create a rule to evaluate events over an 8-hour period?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Configure a report to run the analytical query and run the report every 8 hours.", correct:false,
+        why:"Faux. Un rapport planifié produit des résultats, pas des incidents de règle ; ce n'est pas le mécanisme prévu pour évaluer une règle sur une longue période." },
+      { key:"B", text:"Configure a crontab process on the FortiSIEM supervisor.", correct:false,
+        why:"Faux. Aucune modification système n'est nécessaire : FortiSIEM propose un mode d'évaluation planifié dans la règle elle-même." },
+      { key:"C", text:"Configure a 28,000-second time window under the Define Conditions tab.", correct:false,
+        why:"Faux. Huit heures valent 28 800 secondes, pas 28 000. De plus, une fenêtre aussi longue en mode streaming charge le moteur de règles ; la documentation prévoit pour les longues périodes le mode planifié." },
+      { key:"D", text:"Set the Evaluation Mode to Scheduled under the General tab.", correct:true,
+        why:"Correct. Evaluation Mode propose Streaming, Scheduled ou Scheduled via SQL. Les règles planifiées s'évaluent sur de plus grands intervalles (Query Time Window + Schedule) et créent les incidents comme les règles streaming (maximum 100 incidents par exécution)." }
+    ],
+    summary: "Streaming = temps réel ; Scheduled = règle exécutée selon un planning sur une Query Time Window plus longue (max 100 incidents par passage). Réglage dans l'onglet General de la règle.",
+    source: { label:"FortiSIEM – Rule definition, Evaluation Mode (7.4.1)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "action-history-29",
+    text: "Refer to the exhibit. Why would the two entries shown in the exhibit be included in an incident action history?",
+    multiple: false,
+    exhibits: [{ type:"table", title:"Server Disk Latency C:\\ Warning on THREATSOCDC – Action history for Incident 3055",
+      cols:[{name:"Time"},{name:"Action"}],
+      rows:[["Nov 26, 2024, 11:13:32 PM","✔ System cleared Incident"],["Nov 26, 2024, 11:14:02 PM","✔ Email sent to (admin@nse.lab) – Policy:2572553"]] }],
+    options: [
+      { key:"A", text:"Multiple new incidents have occurred and have triggered the rule threshold.", correct:false,
+        why:"Faux. L'historique concerne un seul incident (3055) : il ne parle pas de nouveaux incidents ni de seuil de règle." },
+      { key:"B", text:"An analyst resolved and cleared the incident and the Do not notify when an incident is cleared by system option is not enabled in the automation policy.", correct:false,
+        why:"Faux. L'entrée indique « System cleared Incident » : c'est le système, et non un analyste, qui a clos l'incident." },
+      { key:"C", text:"The system cleared the incident and is configured to Send Email/SMS/Webhook to the target users.", correct:true,
+        why:"Correct. L'incident a été clos automatiquement par le système, puis la politique 2572553 a envoyé un email à admin@nse.lab : l'action « Send Email/SMS/Webhook to the target users » est active et la notification à la clôture par le système n'est pas désactivée." },
+      { key:"D", text:"An administrator has enabled the Notify on Incident Cleared option.", correct:false,
+        why:"Faux. Cette option n'est pas celle montrée par l'historique : l'incident a été clos par le système, et l'email vient d'une politique d'automatisation (Policy:2572553)." }
+    ],
+    summary: "L'historique d'actions d'un incident enregistre la clôture (ici par le système) et les actions de la politique d'automatisation, comme l'envoi d'un email.",
+    source: { label:"FortiSIEM – Automation Policy", url:"https://help.fortinet.com/fsiem/7-2-2/Online-Help/HTML5_Help/Notification_Settings.htm" }
+  },
+  {
+    id: "discovery-cmdb-30",
+    text: "In FortiSIEM, which database stores discovery information?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Profile DB", correct:false,
+        why:"Faux. La Profile DB conserve des profils statistiques (références/baselines de performance), pas les résultats de découverte." },
+      { key:"B", text:"SVN DB", correct:false,
+        why:"Faux. La SVN DB sert au suivi des fichiers de configuration et de leurs versions, pas à l'inventaire découvert." },
+      { key:"C", text:"CMDB", correct:true,
+        why:"Correct. La CMDB contient les informations de découverte de l'infrastructure : équipements, applications et utilisateurs, ainsi que les objets système comme les services métier et les rapports CMDB." },
+      { key:"D", text:"Event DB", correct:false,
+        why:"Faux. L'Event DB stocke les événements et journaux collectés, pas l'inventaire des équipements." }
+    ],
+    summary: "Découverte → CMDB (équipements, applications, utilisateurs). Événements → Event DB. Les groupes CMDB servent ensuite aux règles et rapports.",
+    source: { label:"FortiSIEM – Managing CMDB", url:"https://help.fortinet.com/fsiem/5-0-0/Online-Help/HTML5_Help/CMDB.htm" }
+  },
+  {
+    id: "exclude-devices-31",
+    text: "Several new internal servers are generating incidents and must be excluded from several FortiSIEM rules. How must you tune rules to exclude several undiscovered devices from rules?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Add the devices to a rule exclusion automation policy.", correct:false,
+        why:"Faux. Une politique d'automatisation agit après le déclenchement de l'incident (notifications, scripts) ; elle n'empêche pas la règle de se déclencher sur ces équipements." },
+      { key:"B", text:"Add their associated discovery credentials.", correct:false,
+        why:"Faux. Les identifiants de découverte servent à interroger un équipement, pas à l'exclure d'une règle." },
+      { key:"C", text:"Add them to the global exclusion list.", correct:false,
+        why:"Faux. Ce n'est pas la méthode documentée : FortiSIEM s'appuie sur les groupes CMDB, utilisés dans les filtres des règles, pour cibler ou exclure des équipements." },
+      { key:"D", text:"Add them to a device group that is being filtered by the rules.", correct:true,
+        why:"Correct. Les groupes CMDB sont au cœur des règles et rapports. On crée un groupe (critères : fabricant, modèle, nom d'hôte ou plage d'IP, ce qui fonctionne même sans découverte) et on l'utilise dans le filtre des règles pour exclure ces équipements." }
+    ],
+    summary: "Pour exclure un ensemble d'équipements de plusieurs règles : les regrouper dans un groupe CMDB (par plage d'IP ou nom d'hôte) et filtrer ce groupe dans les règles (NOT IN).",
+    source: { label:"FortiSIEM – CMDB Advanced Operations (groupes CMDB)", url:"https://docs.fortinet.com/document/fortisiem/7.2.2/user-guide/47862" }
   }
 
 ];
