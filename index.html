@@ -107,17 +107,17 @@
 const QUESTIONS = [
   {
     id: "ueba-areas-01",
-    text: "Parmi les zones de données suivantes, lesquelles pouvez-vous utiliser pour les modèles de machine learning d'analyse du comportement des utilisateurs et des entités (UEBA) ? (Choisissez-en deux.)",
+    text: "Which two data areas can you use for user and entity behavior analytics (UEBA) machine learning models? (Choose two.)",
     image: null,
     multiple: true,
     options: [
-      { key:"A", text:"location (localisation)", correct:false,
+      { key:"A", text:"location", correct:false,
         why:"Faux. La localisation n'est pas l'une des cinq zones de télémétrie UEBA. FortiSIEM exploite la géolocalisation ailleurs (règles de connexions simultanées depuis deux pays, par exemple), mais ce n'est pas une zone de données de l'agent UEBA." },
-      { key:"B", text:"resources (ressources)", correct:true,
+      { key:"B", text:"resources", correct:true,
         why:"Correct. « Resources » fait partie des cinq zones que l'agent UEBA capture pour alimenter les modèles ML : ce sont les ressources auxquelles l'utilisateur accède." },
-      { key:"C", text:"process (processus)", correct:true,
+      { key:"C", text:"process", correct:true,
         why:"Correct. « Process » est l'une des cinq zones de télémétrie UEBA : les processus lancés et arrêtés sur le poste servent à bâtir le comportement de référence." },
-      { key:"D", text:"network (réseau)", correct:false,
+      { key:"D", text:"network", correct:false,
         why:"Faux. « Network » ne figure pas parmi les cinq zones capturées par l'agent UEBA. Les cinq zones sont : user, process, device, resources et action." }
     ],
     summary: "Avec UEBA activé, l'agent FortiSIEM capture cinq zones clés utilisées par les modèles ML : user, process, device, resources et action. Les bonnes réponses sont donc resources et process.",
