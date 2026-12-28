@@ -2661,7 +2661,7 @@ const EX = {
       <div class="lbl">Severity</div><div>${sev}</div>
       <div class="lbl">Scope</div><table>${scope}</table>
       <div class="lbl">Actions</div><div class="gridlist" style="grid-template-columns:1fr">${acts}</div>
-      ${d.settings?`<div class="lbl">Settings</div>${d.settings.map(s=>`<div>${chk(false)}${esc(s)}</div>`).join("")}`:""}
+      ${d.settings?`<div class="lbl">Settings</div>${d.settings.map(s=>Array.isArray(s)?`<div>${chk(s[1])}${esc(s[0])}</div>`:`<div>${chk(false)}${esc(s)}</div>`).join("")}`:""}
       <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
   },
   // Tableau de résultats
@@ -3273,8 +3273,455 @@ const QUESTIONS = [
     ],
     summary: "Pour exclure un ensemble d'équipements de plusieurs règles : les regrouper dans un groupe CMDB (par plage d'IP ou nom d'hôte) et filtrer ce groupe dans les règles (NOT IN).",
     source: { label:"FortiSIEM – CMDB Advanced Operations (groupes CMDB)", url:"https://docs.fortinet.com/document/fortisiem/7.2.2/user-guide/47862" }
+  },
+  {
+    id: "rule-count-window-32",
+    text: "Refer to the exhibits. You want the rule to trigger when three failed login attempts occur within three minutes. Which condition time window and aggregate value are correct?",
+    multiple: false,
+    exhibits: [
+      { type:"rulewin", title:"Rule Properties – Step 2: Define Condition", window:"", subpattern:"Failed_Logon" },
+      { type:"subpattern", title:"Edit SubPattern", name:"Failed_Logon",
+        filters:[{attr:"Event Type",op:"IN",val:"Group: Logon Failure",next:"AND"}],
+        agg:{attr:"COUNT(Matched Events)",op:">",val:""},
+        groupBy:["User","Destination IP","Source IP"] }
+    ],
+    options: [
+      { key:"A", text:"Time window 180 seconds, aggregate value 3", correct:false,
+        why:"Faux. L'opérateur affiché est « > » (strictement supérieur). Avec la valeur 3, la règle ne se déclencherait qu'à la 4e tentative échouée." },
+      { key:"B", text:"Time window 180 seconds, aggregate value 2", correct:true,
+        why:"Correct. Trois minutes = 180 secondes. Comme l'opérateur est « > », COUNT(Matched Events) > 2 est vrai dès la 3e tentative : la règle se déclenche bien sur trois échecs." },
+      { key:"C", text:"Time window 540 seconds, aggregate value 3", correct:false,
+        why:"Faux. 540 s correspondent à 9 minutes (3 × 3 min) et la valeur 3 avec « > » exigerait 4 échecs." },
+      { key:"D", text:"Time window 60 seconds, aggregate value 3", correct:false,
+        why:"Faux. 60 s ne représentent qu'une minute : les trois échecs devraient survenir en moins d'une minute, et la valeur 3 avec « > » en exigerait 4." }
+    ],
+    summary: "Fenêtre en secondes (3 min = 180 s) et seuil d'agrégat à combiner avec l'opérateur choisi : COUNT > 2 équivaut à COUNT >= 3. (Les dumps donnent 3 à une variante de cette question, ce qui est incohérent avec l'opérateur « > » de l'exhibit.)",
+    source: { label:"FortiSIEM – Création de règles (agrégat COUNT, opérateurs, fenêtre)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "lockout-groupby-33",
+    text: "Refer to the exhibit. If a user account is locked after five failed login attempts, how many times will this rule be triggered if three individual users all fail their login 10 times?",
+    multiple: false,
+    exhibits: [{ type:"subpattern", title:"Rule Subpattern", name:"DomainAcctLockout",
+      filters:[{attr:"Event Type",op:"IN",val:"EventTypes: Domain Account Lockout",next:"AND"}],
+      agg:{attr:"COUNT(Matched Events)",op:">=",val:"1"},
+      groupBy:["Reporting Device","Reporting IP","User"] }],
+    options: [
+      { key:"A", text:"Five", correct:false,
+        why:"Faux. Cinq correspond au seuil de verrouillage du compte, pas au nombre de déclenchements de la règle." },
+      { key:"B", text:"One", correct:false,
+        why:"Faux. Le Group By contient User : chaque utilisateur forme un groupe distinct et produit donc son propre incident." },
+      { key:"C", text:"Fifteen", correct:false,
+        why:"Faux. Il y aurait 30 échecs au total ; la règle ne compte pas les échecs de connexion mais les événements de verrouillage de compte, un seul par utilisateur une fois le seuil atteint." },
+      { key:"D", text:"Three", correct:true,
+        why:"Correct. Chaque compte est verrouillé une fois après 5 échecs, ce qui génère un événement « Domain Account Lockout ». Avec COUNT >= 1 et un Group By sur User (et l'équipement rapporteur), chaque utilisateur déclenche la règle une fois : 3 incidents." }
+    ],
+    summary: "Un Group By crée un groupe, donc un incident, par combinaison de valeurs. La règle compte des événements de verrouillage (un par compte), pas des échecs de connexion.",
+    source: { label:"FortiSIEM – Création de règles : Group By et agrégats", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "ems-polling-34",
+    text: "Which two statements about the integration between FortiSIEM and FortiClient EMS are correct? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"FortiSIEM polls EMS at a regular interval and retrieves the vulnerabilities detected on managed FortiClient devices.", correct:true,
+        why:"Correct. La documentation indique que FortiSIEM interroge EMS à intervalle régulier (5 minutes par défaut) et récupère toutes les vulnérabilités détectées ; elles deviennent des événements et les appareils inconnus sont créés comme équipements non gérés dans la CMDB." },
+      { key:"B", text:"FortiSIEM can tag or untag a host with classification tags defined on the EMS server, using remediation scripts.", correct:true,
+        why:"Correct. Les scripts de remédiation « Set tag / Unset tag for device in FortiEMS » permettent à FortiSIEM de marquer ou démarquer un hôte, par exemple comme suspect, afin que les pare-feu FortiGate le isolent." },
+      { key:"C", text:"FortiSIEM sends its license information to EMS so that EMS can activate ZTNA.", correct:false,
+        why:"Faux. L'intégration ne transmet pas de licence FortiSIEM à EMS ; elle sert à récupérer des vulnérabilités et à appliquer des tags." },
+      { key:"D", text:"EMS pushes the login credentials of its managed hosts to FortiSIEM.", correct:false,
+        why:"Faux. Seules des données de vulnérabilité remontent ; les identifiants des hôtes ne sont pas partagés. Les identifiants de l'intégration sont ceux d'un compte administrateur EMS saisis dans FortiSIEM." }
+    ],
+    summary: "FortiSIEM → EMS : lecture des vulnérabilités (polling) et écriture de tags de classification via scripts de remédiation (droits d'écriture nécessaires sur l'EMS).",
+    source: { label:"FortiSIEM – Intégration FortiClient EMS", url:"https://docs2.fortinet.com/document/fortisiem/7.2.3/user-guide/693027" }
+  },
+  {
+    id: "ems-order-35",
+    text: "When FortiSIEM is configured to apply ZTNA tags, what is the order of events when an analyst wants to automatically block a ZTNA tagged host?",
+    multiple: false,
+    options: [
+      { key:"A", text:"FortiEMS tags host > FortiSIEM receives tag information > FortiSIEM tags host > ZTNA tags enforced on FortiGate", correct:false,
+        why:"Faux. Ce n'est pas EMS qui déclenche la séquence : FortiSIEM n'attend pas un tag d'EMS, c'est lui qui décide, à partir d'un incident, quel hôte marquer. De plus, FortiSIEM ne « reçoit » pas de tag à re-propager." },
+      { key:"B", text:"FortiSIEM tags host > FortiEMS receives tag information > FortiEMS shares the tag with FortiGate > ZTNA tags enforced on FortiGate", correct:true,
+        why:"Correct. Un incident déclenche la politique d'automatisation ; le script de remédiation de FortiSIEM marque l'hôte sur EMS ; EMS fournit hôtes et tags aux pare-feu FortiGate ; les règles ZTNA du FortiGate appliquent alors le blocage ou la restriction." },
+      { key:"C", text:"FortiGate tags host > FortiSIEM receives tag information > FortiEMS tags host > ZTNA tags enforced on FortiSIEM", correct:false,
+        why:"Faux. Le FortiGate applique les tags, il n'en attribue pas, et l'application se fait sur le FortiGate, pas sur FortiSIEM." },
+      { key:"D", text:"FortiEMS receives tag information > FortiEMS tags host > FortiSIEM tags host > ZTNA tags enforced on FortiGate", correct:false,
+        why:"Faux. EMS ne peut recevoir une information de tag que de la part de FortiSIEM, donc cette séquence est incohérente et place le marquage par FortiSIEM trop tard." }
+    ],
+    summary: "Flux documenté : FortiSIEM marque l'hôte → EMS reçoit le tag → EMS alimente les FortiGate → les FortiGate appliquent les règles ZTNA. (La réponse A des dumps contredit la documentation.)",
+    source: { label:"FortiSIEM – Intégration FortiClient EMS (tag / untag d'un hôte)", url:"https://docs2.fortinet.com/document/fortisiem/7.2.3/user-guide/693027" }
+  },
+  {
+    id: "ems-config-36",
+    text: "Which two settings must you configure to allow FortiSIEM to automatically apply tags to devices on FortiClient EMS? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"FortiSIEM API credentials defined on FortiClient EMS", correct:false,
+        why:"Faux. Le sens est inverse : c'est EMS qui est interrogé. FortiSIEM possède les identifiants d'un administrateur EMS, et non l'inverse." },
+      { key:"B", text:"Zero trust network access (ZTNA) tags defined on FortiClient EMS", correct:false,
+        why:"Faux comme « réglage FortiSIEM ». Les tags doivent certes exister sur EMS (FortiSIEM utilise des tags de classification existants), mais ce n'est pas un paramètre à configurer dans FortiSIEM pour lui permettre d'appliquer des tags." },
+      { key:"C", text:"Remediation scripts or playbooks", correct:true,
+        why:"Correct. Le marquage automatique passe par les scripts de remédiation « Set tag / Unset tag for device in FortiEMS » (ou un playbook), lancés par une politique d'automatisation lorsqu'une règle associée à un tag se déclenche." },
+      { key:"D", text:"FortiClient EMS API credentials defined on FortiSIEM", correct:true,
+        why:"Correct. Dans FortiSIEM, on crée un identifiant de type « Fortinet FortiClient EMS » (protocole FORTIEMS_API) avec le compte administrateur EMS et le numéro de série de l'EMS, puis on l'associe à l'IP de l'EMS." }
+    ],
+    summary: "Deux briques : les identifiants API de l'EMS enregistrés dans FortiSIEM, et le mécanisme d'action (script de remédiation ou playbook). Le compte EMS doit avoir des droits d'écriture. (Réponse « C, D » ; certains dumps donnent « A, D ».)",
+    source: { label:"FortiSIEM – Intégration FortiClient EMS (identifiants, scripts)", url:"https://docs2.fortinet.com/document/fortisiem/7.2.3/user-guide/693027" }
+  },
+  {
+    id: "ueba-tag-logic-37",
+    text: "Which rule logic should you use to apply a user entity and behavior analytics (UEBA) tag to an event for a failed login incident by the account JSmith?",
+    multiple: false,
+    options: [
+      { key:"A", text:"User CONTAIN smith", correct:false,
+        why:"Faux. CONTAIN est trop large : il marquerait aussi tous les comptes dont le nom contient « smith » (ASmith, Smithson…)." },
+      { key:"B", text:"Username IS jsmith", correct:true,
+        why:"Correct. L'opérateur IS réalise une correspondance exacte sur le nom d'utilisateur : le tag ne s'applique qu'aux événements du compte jsmith." },
+      { key:"C", text:"User = smith", correct:false,
+        why:"Faux. Égalité exacte, mais avec la valeur « smith » : ce n'est pas le compte JSmith." },
+      { key:"D", text:"Username START WITH smith", correct:false,
+        why:"Faux. START WITH « smith » ne correspond pas à « jsmith » (qui commence par « j »)." }
+    ],
+    summary: "Pour cibler un compte précis dans une condition de tag UEBA, on utilise une correspondance exacte (IS) avec la valeur complète du nom du compte.",
+    source: { label:"FortiSIEM – UEBA Tags (conditions de tag)", url:"https://docs.fortinet.com/document/fortisiem/7.5.0/user-guide/504239" }
+  },
+  {
+    id: "ml-step-38",
+    text: "When configuring machine learning (ML), in which step can you modify how the model fits the training data set?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Prepare Data", correct:false,
+        why:"Faux. Cette étape sélectionne et charge le jeu de données (rapport, tâche ou fichier CSV) ; l'ajustement du modèle n'est pas réglé ici." },
+      { key:"B", text:"Train", correct:true,
+        why:"Correct. Dans l'étape Train on règle les paramètres de l'algorithme (par exemple Mode, Multiplier, Windows pour la déviation statistique), puis « Save & Train » entraîne le modèle ; on y voit aussi le facteur d'entraînement (supérieur à 70 %)." },
+      { key:"C", text:"Schedule", correct:false,
+        why:"Faux. Schedule planifie l'inférence et le réentraînement (au moins tous les 7 jours recommandés), pas l'ajustement aux données." },
+      { key:"D", text:"Design", correct:false,
+        why:"Faux. Design consiste à choisir le rapport source et ce que l'on veut détecter, avant toute préparation." }
+    ],
+    summary: "Un job ML local comporte quatre étapes : Design, Prepare Data, Train, Schedule. Le réglage de l'ajustement se fait à l'étape Train. (Il n'existe pas d'étape « Statistics » ; la réponse des dumps est erronée.)",
+    source: { label:"FortiSIEM – Machine Learning : détection d'anomalies", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/658281" }
+  },
+  {
+    id: "groupby-unsupported-39",
+    text: "Which two attributes can you not use as Group By and Display Fields in a historical search result view? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"Source IP", correct:false,
+        why:"Faux. Source IP est un attribut ordinaire, utilisable en Group By." },
+      { key:"B", text:"Destination IP", correct:false,
+        why:"Faux. Destination IP est un attribut ordinaire, utilisable en Group By (c'est même un exemple classique de la documentation). Le dump qui le retient est erroné." },
+      { key:"C", text:"Raw Event Log", correct:true,
+        why:"Correct. La documentation liste le Raw Event Log (et le Binary Raw Event Log) parmi les attributs non pris en charge dans les vues de résultats d'une recherche historique." },
+      { key:"D", text:"Reporting IP", correct:false,
+        why:"Faux. Reporting IP se regroupe sans problème dans une recherche (il est interdit seulement comme attribut d'incident dans une règle, ce qui est un autre sujet)." },
+      { key:"E", text:"Event Receive Time", correct:true,
+        why:"Correct. Les champs de type date (Event Receive Time, Event Receive Hour, Event Receive Date…) figurent aussi parmi les attributs non pris en charge ; on utilise plutôt des fonctions comme HourOfDay ou DayOfWeek." }
+    ],
+    summary: "Les champs de date (Event Receive Time…) et le Raw Event Log ne sont pas pris en charge dans les vues de résultats agrégés d'une recherche historique. (Le dump donne « B, C » ; B est incorrect.)",
+    source: { label:"FortiSIEM – Viewing Historical Search Results (attributs non pris en charge)", url:"https://help.fortinet.com/fsiem/7-2-4/Online-Help/HTML5_Help/analytics_viewing_historical_search_results.htm" }
+  },
+  {
+    id: "groupby-red-40",
+    text: "Refer to the exhibit. The Event Receive Time and Raw Event Log rows are highlighted in red. Why are some of the fields highlighted in red?",
+    multiple: false,
+    exhibits: [{ type:"groupby", title:"Group By and Display Fields", rows:["Event Receive Time (DESC)","Reporting IP","Event Type","Raw Event Log","COUNT(Matched Events)"] }],
+    options: [
+      { key:"A", text:"The Event Receive Time attribute is a valid choice to sort by.", correct:false,
+        why:"Faux. Un tri valide ne serait pas surligné en rouge ; le rouge signale un problème de configuration." },
+      { key:"B", text:"The attribute COUNT(Matched Events) is an invalid expression.", correct:false,
+        why:"Faux. COUNT(Matched Events) est une expression d'agrégat valide, et elle n'est pas en rouge dans l'exhibit." },
+      { key:"C", text:"No Raw Event Log attribute information is available.", correct:false,
+        why:"Faux. Le message n'a rien à voir avec une absence de données : le Raw Event Log existe, mais il n'est pas supporté dans cette configuration." },
+      { key:"D", text:"These attributes (a date field and the Raw Event Log) are not supported in an aggregated result view.", correct:true,
+        why:"Correct. Les champs de date comme Event Receive Time et le Raw Event Log sont signalés comme non pris en charge avec les agrégats (COUNT) d'une recherche historique : ils ne peuvent pas être groupés ainsi." }
+    ],
+    summary: "Le surlignage rouge repère les attributs incompatibles avec le regroupement : champs de date (Event Receive Time) et Raw Event Log.",
+    source: { label:"FortiSIEM – Viewing Historical Search Results (attributs non pris en charge)", url:"https://help.fortinet.com/fsiem/7-2-4/Online-Help/HTML5_Help/analytics_viewing_historical_search_results.htm" }
+  },
+  {
+    id: "kmeans-k-41",
+    text: "Refer to the exhibit. An analyst wants to perform a KMeans machine learning (ML) job on this data. How many N clusters would be a good fit for the data?",
+    multiple: false,
+    exhibits: [{ type:"dialog", title:"Analytics Search Scatter Plot – COUNT(DISTINCT srcIpAddr) vs Sent Bytes64", fields:[["Cluster 1","one dense group of points at COUNT(DISTINCT srcIpAddr) = 100, Sent Bytes ≈ 0.9 – 1 MB"],["Cluster 2","one isolated point at COUNT(DISTINCT srcIpAddr) = 50, Sent Bytes ≈ 390 KB"]], ok:"Close" }],
+    options: [
+      { key:"A", text:"Two", correct:true,
+        why:"Correct. Le nuage de points montre deux groupes visuellement distincts : l'amas dense à 100 adresses distinctes et le point isolé à 50. KMeans demande de fixer K selon la connaissance des données : K = 2." },
+      { key:"B", text:"100", correct:false,
+        why:"Faux. 100 clusters seraient absurdes pour deux groupes visibles ; ce chiffre est la valeur de l'axe X, pas un nombre de groupes." },
+      { key:"C", text:"One", correct:false,
+        why:"Faux. Un seul cluster regrouperait le point isolé avec l'amas, ce qui masquerait justement la séparation recherchée." },
+      { key:"D", text:"50", correct:false,
+        why:"Faux. 50 est une valeur de l'axe X (le point isolé), pas un nombre de clusters ; le même nombre de clusters que de points serait de l'overfitting." }
+    ],
+    summary: "KMeans regroupe les points en K groupes que l'utilisateur doit préciser d'après sa connaissance des données ; ici le nuage révèle deux groupes distincts.",
+    source: { label:"FortiSIEM – Machine Learning : Clustering (KMeans)", url:"https://docs.fortinet.com/document/fortisiem/7.3.0/user-guide/912340" }
+  },
+  {
+    id: "ml-tune-multiplier-42",
+    text: "Refer to the exhibit. You are attempting to tune an anomaly detection machine learning (ML) job. The chart shows there are no anomalies detected, but you are not satisfied with the fit of the ML model. Which adjustment must you make to train the model and ensure a better fit?",
+    multiple: false,
+    exhibits: [{ type:"dialog", title:"Parameters for Statistical Deviation", fields:[["Mode","Std"],["Multiplier","4"],["Windows","4"]], ok:"Save & Train" }],
+    options: [
+      { key:"A", text:"Decrease the Multiplier.", correct:true,
+        why:"Correct. En mode Std, un point est anormal si son écart à la moyenne de la fenêtre dépasse Multiplier × l'écart type. Le Multiplier sert de seuil pendant l'entraînement : le diminuer resserre les bornes et fait ressortir davantage d'anomalies ; on relance ensuite l'entraînement (Save & Train)." },
+      { key:"B", text:"Increase the number of Windows.", correct:false,
+        why:"Faux. « Windows » est la longueur de la fenêtre glissante utilisée pour calculer moyenne, médiane et écart type ; ce n'est pas le paramètre qui règle le nombre d'anomalies détectées." },
+      { key:"C", text:"Increase the Multiplier.", correct:false,
+        why:"Faux. Augmenter le Multiplier élargit les bornes : il y aurait encore moins d'anomalies, alors que le graphique n'en montre déjà aucune." },
+      { key:"D", text:"Decrease the number of Windows.", correct:false,
+        why:"Faux. Réduire la longueur de la fenêtre ne règle pas directement la sensibilité de détection, qui dépend du Multiplier." }
+    ],
+    summary: "Multiplier = seuil de détection (plus petit = plus sensible) ; Windows = longueur de la fenêtre glissante. (Le dump retient « augmenter Windows », non documenté.)",
+    source: { label:"FortiSIEM – Machine Learning : Anomaly Detection (paramètres)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/658281" }
+  },
+  {
+    id: "raw-log-operator-43",
+    text: "Refer to the exhibit. FortiSIEM is receiving syslog events from a firewall. You are trying to search raw event logs for traffic from the last two hours that contain the keyword \"UDP\". However, you are getting no results from the search. Based on the filter shown in the exhibit, why are you getting no search results?",
+    multiple: false,
+    exhibits: [{ type:"filter", title:"Event Attribute", rows:[{attr:"Raw Event Log",op:"=",val:"udp",next:"AND"}], last:"2", unit:"Hours", limit:"100" }],
+    options: [
+      { key:"A", text:"The AND operator in the Next column is the wrong operator for this type of search.", correct:false,
+        why:"Faux. Il n'y a qu'une seule ligne de filtre : l'opérateur AND de la colonne Next n'a aucun effet ici." },
+      { key:"B", text:"The = operator in the Operator column is the wrong operator for this type of search.", correct:true,
+        why:"Correct. « = » exige que tout le message brut soit égal à « udp », ce qui n'arrive jamais. Pour chercher un mot dans le message brut, il faut l'opérateur CONTAIN." },
+      { key:"C", text:"You are using udp in the Value field, but you must use UDP.", correct:false,
+        why:"Faux. La casse n'est pas en cause : la recherche CONTAIN sur le Raw Event Log ne dépend pas de la casse." },
+      { key:"D", text:"You can perform raw event log searches using only an Event Keyword search.", correct:false,
+        why:"Faux. On peut aussi filtrer par attribut (Event Attribute) sur Raw Event Log, à condition d'utiliser un opérateur adapté comme CONTAIN." }
+    ],
+    summary: "Pour chercher un mot dans le message brut, utiliser Raw Event Log CONTAIN « udp » (ou un Event Keyword), jamais l'égalité exacte.",
+    source: { label:"FortiSIEM – Analytics : recherche dans le message brut (opérateur CONTAIN)", url:"https://docs.fortinet.com/document/fortisiem/7.1.3/user-guide/157477" }
+  },
+  {
+    id: "dashboard-reports-44",
+    text: "You want to create a widget dashboard on your FortiSIEM device. Which item defines the data that these widgets display?",
+    multiple: false,
+    options: [
+      { key:"A", text:"FortiSIEM reports", correct:true,
+        why:"Correct. Un Widget Dashboard affiche une vue graphique de rapports FortiSIEM (rapports d'événements ou de CMDB, jusqu'à 20 par dashboard) : le rapport définit les données, l'agrégation et l'affichage." },
+      { key:"B", text:"FortiSIEM incidents", correct:false,
+        why:"Faux. Les incidents sont consultés dans l'onglet INCIDENTS ; un widget ne s'alimente pas directement à partir d'eux." },
+      { key:"C", text:"FortiSIEM discovery rules", correct:false,
+        why:"Faux. Les règles de découverte servent à inventorier les équipements dans la CMDB, pas à définir des données de widget." },
+      { key:"D", text:"FortiSIEM UEBA tags", correct:false,
+        why:"Faux. Les tags UEBA marquent des événements pour la détection comportementale ; ils ne définissent pas le contenu d'un widget." }
+    ],
+    summary: "Chaque widget d'un dashboard est un rapport (événements ou CMDB) : on crée le rapport, on le teste, puis on l'ajoute au dashboard.",
+    source: { label:"FortiSIEM – Widget Dashboard", url:"https://docs.fortinet.com/document/fortisiem/7.1.4/user-guide/804271" }
+  },
+  {
+    id: "automation-soc-45",
+    text: "Refer to the exhibit. Which two things happen when this automation policy triggers? (Choose two.)",
+    multiple: true,
+    exhibits: [{ type:"automation", title:"Automation Policy", name:"SOC Notification",
+      severities:[["Low",true],["Medium",true],["High",true]],
+      scope:[["Rules","ANY"],["Time Range","ANY"],["Affected Items","ANY"],["Affected Orgs","ANY"]],
+      actions:[["Send Email/SMS/Webhook to the target users.",true],["Run Remediation/Script.",true],["Run Playbook on Incident Trigger",false],["Invoke an Integration Policy.",false,"Run: no policy"],["Create Case when an incident is created.",false],["Send SNMP message",false],["Send XML file over HTTP(S)",false],["Open Remedy ticket",false],["Invoke FortiAI and update Comments",false]],
+      settings:[["Do not notify when an incident is cleared automatically.",true],["Do not notify when an incident is cleared manually.",false],["Do not notify when an incident is cleared by system.",true]] }],
+    options: [
+      { key:"A", text:"A clear notification is sent to the SOC manager dashboard.", correct:false,
+        why:"Faux. Aucune action de ce type n'existe ici ; de plus, les options « Do not notify when an incident is cleared » sont cochées pour la clôture automatique et par le système." },
+      { key:"B", text:"An email is sent to the defined email.", correct:true,
+        why:"Correct. L'action « Send Email/SMS/Webhook to the target users » est cochée : une notification est envoyée aux destinataires définis." },
+      { key:"C", text:"No notification or remediation is performed.", correct:false,
+        why:"Faux. Deux actions sont cochées (notification et remédiation), donc des actions sont bien exécutées." },
+      { key:"D", text:"A remediation script is run.", correct:true,
+        why:"Correct. « Run Remediation/Script » est cochée : le script de remédiation configuré s'exécute au déclenchement de la politique." }
+    ],
+    summary: "Une politique d'automatisation exécute les actions cochées (ici e-mail + script de remédiation). Les cases de la rubrique Settings suppriment seulement les notifications de clôture.",
+    source: { label:"FortiSIEM – Automation Policy (Notification Settings)", url:"https://help.fortinet.com/fsiem/7-2-2/Online-Help/HTML5_Help/Notification_Settings.htm" }
+  },
+  {
+    id: "incident-details-46",
+    text: "Refer to the exhibit. Which two items can be referenced in the incident details when this rule is triggered and creates an incident? (Choose two.)",
+    multiple: true,
+    exhibits: [{ type:"subpattern", title:"Rule Subpattern", name:"DomainAcctLockout",
+      filters:[{attr:"Event Type",op:"IN",val:"EventTypes: Domain Account Lockout",next:"AND"}],
+      agg:{attr:"COUNT(Matched Events)",op:">=",val:"1"},
+      groupBy:["Reporting Device","Reporting IP","User"] }],
+    options: [
+      { key:"A", text:"User", correct:true,
+        why:"Correct. User figure dans le Group By : les attributs de regroupement sont conservés et peuvent être référencés dans le détail de l'incident." },
+      { key:"B", text:"Reporting Device", correct:true,
+        why:"Correct. Reporting Device est lui aussi un attribut du Group By, donc disponible dans le détail de l'incident." },
+      { key:"C", text:"Domain Account Lockout", correct:false,
+        why:"Faux. C'est la valeur du filtre (type d'événement) et le nom du sous-motif, pas un attribut que l'on référence." },
+      { key:"D", text:"Event Type", correct:false,
+        why:"Faux. Event Type n'est pas dans le Group By ; il sert seulement de filtre. (Il fait aussi partie des attributs interdits comme attribut d'incident depuis la 7.4.)" },
+      { key:"E", text:"COUNT(Matched Events)", correct:false,
+        why:"Faux pour cet examen. C'est une valeur d'agrégat, pas un attribut d'événement à référencer. Précision : la fiche de règle indique que les attributs disponibles sont limités aux attributs du Group By et aux champs de contrainte d'agrégat ; la réponse attendue retient toutefois les attributs du Group By (A et B)." }
+    ],
+    summary: "Le détail d'un incident peut référencer les attributs du Group By de la règle (ici User, Reporting Device, Reporting IP).",
+    source: { label:"FortiSIEM – Fiche de règle : attributs disponibles pour le détail de l'incident", url:"https://help.fortinet.com/fsiem/Public_Resource_Access/7_1_1/rules/PH_RULE_UEBA_AI_HOST_ON.htm" }
+  },
+  {
+    id: "ml-window-hours-47",
+    text: "Refer to the exhibit. The configuration for a machine learning (ML) dataset using anomaly detection is shown. If data for this model is generated every hour, how long must the FortiSIEM device be up before it can produce a valid training set?",
+    multiple: false,
+    exhibits: [{ type:"dialog", title:"Parameters for Statistical Deviation", fields:[["Mode","Std"],["Multiplier","3"],["Windows","10"]], ok:"Save" }],
+    options: [
+      { key:"A", text:"3 hours", correct:false,
+        why:"Faux. 3 est la valeur du Multiplier (seuil), pas une durée de données." },
+      { key:"B", text:"10 hours", correct:true,
+        why:"Correct. « Windows » est la longueur de la fenêtre glissante servant à calculer moyenne et écart type : 10 points. Avec une donnée par heure, il faut 10 heures de données pour remplir une première fenêtre." },
+      { key:"C", text:"24 hours", correct:false,
+        why:"Faux. Rien dans la configuration n'impose une journée complète." },
+      { key:"D", text:"30 hours", correct:false,
+        why:"Faux. 30 = 3 × 10 mélange le Multiplier et la fenêtre, alors que le Multiplier n'est pas une durée." }
+    ],
+    summary: "Windows = nombre de points de la fenêtre glissante ; avec un point par heure, 10 fenêtres = 10 heures. (La documentation ne donne pas de minimum chiffré : la réponse découle de la définition du paramètre.)",
+    source: { label:"FortiSIEM – Machine Learning : Anomaly Detection (paramètres)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/658281" }
+  },
+  {
+    id: "playbook-multi-ems-48",
+    text: "You want FortiSIEM to automatically add three zero trust network access (ZTNA) tags to a device when that device triggers a custom rule. You want FortiSIEM to push these ZTNA tags to multiple FortiClient EMS servers in the organization. How can you accomplish this?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Create a syslog connection from the FortiClient EMS servers to retrieve ZTNA tag information from FortiSIEM.", correct:false,
+        why:"Faux. Syslog envoie des journaux vers FortiSIEM ; ce n'est pas un canal pour pousser des tags vers EMS." },
+      { key:"B", text:"Create multiple playbooks, one for each FortiClient EMS server, each with a connector for a ZTNA tag.", correct:false,
+        why:"Faux. Il faudrait multiplier les playbooks et les relancer ; un seul playbook suffit pour toutes les cibles." },
+      { key:"C", text:"Create a single playbook with multiple connectors, one for each FortiClient EMS.", correct:true,
+        why:"Correct. Une étape Connecteur accepte plusieurs configurations ; un seul playbook déclenché par la règle peut donc pousser les tags vers chaque EMS." },
+      { key:"D", text:"Create multiple automation policies, each one pushing a tag to a different FortiClient EMS server.", correct:false,
+        why:"Faux. Une politique d'automatisation ne se subdivise pas par EMS de cette façon ; l'exécution multi-cibles se fait dans un playbook." }
+    ],
+    summary: "Un playbook unique avec un connecteur (configuration) par EMS pousse les mêmes tags vers plusieurs serveurs EMS.",
+    source: { label:"FortiSIEM – Playbook : étape Connector (plusieurs configurations)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/177366" }
+  },
+  {
+    id: "nested-lookup-49",
+    text: "Refer to the exhibit. Which two lookup types can you reference as the subquery in a nested analytics query? (Choose two.)",
+    multiple: true,
+    exhibits: [{ type:"filter", title:"Analytics Search", rows:[{attr:"Source IP",op:"NOT IN",val:"Device IP: Approved Devices",next:"AND"}], last:"10", unit:"Minutes", limit:"100", nested:["30","Days"] }],
+    options: [
+      { key:"A", text:"CMDB query", correct:true,
+        why:"Correct. Une requête CMDB (par exemple « Device IP: Approved Devices ») peut servir de requête interne." },
+      { key:"B", text:"LDAP query", correct:false,
+        why:"Faux. Une requête LDAP n'est pas un type de requête imbriquée : l'annuaire alimente la CMDB, pas la sous-requête." },
+      { key:"C", text:"Event query", correct:true,
+        why:"Correct. Une requête d'événements (rapport sur les événements) peut aussi être la requête interne, avec sa propre plage de temps (Nested Time)." },
+      { key:"D", text:"API query", correct:false,
+        why:"Faux. Il n'existe pas de requête API imbriquée dans Analytics." }
+    ],
+    summary: "Une requête imbriquée prend comme sous-requête soit une requête d'événements, soit une requête CMDB.",
+    source: { label:"FortiSIEM – Nested queries (outer / inner event query, inner CMDB query)", url:"https://docs.fortinet.com/document/fortisiem/7.1.7/user-guide/914731" }
+  },
+  {
+    id: "regression-memory-50",
+    text: "Refer to the exhibit. What will happen when a device being analyzed by the machine learning (ML) configuration shown in the exhibit has a consistently high memory use?",
+    multiple: false,
+    exhibits: [{ type:"dialog", title:"Machine Learning Job – Regression", fields:[["Run Mode","Local"],["Task","Regression"],["Algorithm","DecisionTreeRegressor"],["Fields to use for Prediction","☐ AVG(CPU Util)   ☑ AVG(Memory Util)   ☑ AVG(Sent Bytes64)   ☑ AVG(Received Bytes64)"],["Field to Predict","◉ AVG(CPU Util)"]], ok:"Close" }],
+    options: [
+      { key:"A", text:"FortiSIEM will lower the CPU use trigger requirement for CPU use.", correct:false,
+        why:"Faux. FortiSIEM ne modifie aucun seuil de CPU : un job de régression compare une valeur réelle à une valeur prédite." },
+      { key:"B", text:"FortiSIEM will update the regression tables for memory use, and average sent and received bytes.", correct:false,
+        why:"Faux. Ces trois champs sont des entrées de la prédiction ; le modèle est entraîné lors de la phase Train, pas mis à jour à chaque événement." },
+      { key:"C", text:"FortiSIEM will trigger an incident for high memory use.", correct:false,
+        why:"Faux. La mémoire n'est pas le champ cible : un incident ne se déclenche que si le CPU réel dépasse le CPU prédit de la marge définie." },
+      { key:"D", text:"The model uses the memory value to predict CPU use, and an incident is created only if the actual CPU use exceeds the predicted value by the defined margin.", correct:true,
+        why:"Correct. La régression prédit le champ cible (AVG CPU Util) à partir des autres champs (mémoire, octets envoyés et reçus). Une forte mémoire fait monter le CPU prédit ; l'alerte n'est créée que si le CPU réel dépasse la valeur prédite d'un seuil." }
+    ],
+    summary: "Une tâche de régression prédit le champ cible d'après les champs d'entrée et alerte quand la valeur réelle dépasse la valeur prédite. (La réponse des dumps, « mise à jour de la moyenne de mémoire », n'est pas documentée.)",
+    source: { label:"FortiSIEM – Machine Learning : Regression", url:"https://docs.fortinet.com/document/fortisiem/7.1.3/user-guide/192296" }
+  },
+  {
+    id: "playbook-capture-51",
+    text: "Refer to the exhibit. If the Capture Variable step ingests the source IP address from an incident and the Block Source IP on FGT step blocks that source IP address on the configured firewall, what will happen when this playbook is executed?",
+    multiple: false,
+    exhibits: [{ type:"table", title:"Playbook \"Block Source IP on FGT\" (trigger: Correlated IPS Alert)", cols:[{name:"Step"},{name:"Type"},{name:"Next step"}],
+      rows:[["Start","Referenced","Capture Variable"],["Capture Variable","Set Variable","Block Source IP on FGT-Ban…, Block Source IP on FGT-Avia…, Block Source IP on FGT-MSSP"],["Block Source IP on FGT-Ban…","Connector – Fortinet FortiGate 5.4.0","—"],["Block Source IP on FGT-Avia…","Connector – Fortinet FortiGate 5.4.0","—"],["Block Source IP on FGT-MSSP","Connector – Fortinet FortiGate 5.4.0","—"]] }],
+    options: [
+      { key:"A", text:"Three different source IP addresses, depending on the network configuration of the firewalls, will be blocked.", correct:false,
+        why:"Faux. L'adresse est lue une seule fois par l'étape Capture Variable ; les pare-feu ne la déterminent pas eux-mêmes." },
+      { key:"B", text:"A different source IP address, depending on the organization, will be blocked on all three firewalls.", correct:false,
+        why:"Faux. La variable ne dépend pas de l'organisation : une seule valeur est capturée à partir de l'incident." },
+      { key:"C", text:"The same source IP address will be blocked on all three firewalls.", correct:true,
+        why:"Correct. Capture Variable stocke l'IP source de l'incident dans une variable ; les trois connecteurs FortiGate, branchés en parallèle après cette étape, la réutilisent chacun : la même adresse est bloquée sur les trois pare-feu." },
+      { key:"D", text:"A single source IP address from the incident will be blocked on the first playbook connector.", correct:false,
+        why:"Faux. Les trois branches partent de Capture Variable : il n'y a pas de limitation au premier connecteur." }
+    ],
+    summary: "Une variable capturée est réutilisable par toutes les étapes suivantes ; trois connecteurs en aval bloquent donc la même IP sur trois pare-feu.",
+    source: { label:"FortiSIEM – Playbooks (Connector step, variables)", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/177366" }
+  },
+  {
+    id: "playbook-jinja-52",
+    text: "You want to reference the first source IP address from an incident in a playbook. Which option shows the correct Jinja syntax for using a variable for the source IP address in a FortiSIEM playbook?",
+    multiple: false,
+    options: [
+      { key:"A", text:"srcIpAddr.records[0]", correct:false,
+        why:"Faux. L'ordre est inversé : on accède à la liste « records » de l'entrée du playbook, puis à l'attribut srcIpAddr de l'élément 0." },
+      { key:"B", text:"record(srcIpAddr)", correct:false,
+        why:"Faux. « record() » n'est pas une fonction Jinja des playbooks FortiSIEM." },
+      { key:"C", text:"vars.input.records[0].srcIpAddr", correct:true,
+        why:"Correct. Les données de l'incident sont dans vars.input.records ; l'indice [0] désigne le premier enregistrement et .srcIpAddr son attribut d'adresse IP source." },
+      { key:"D", text:"srcIpAddr(1)", correct:false,
+        why:"Faux. Ce n'est pas une syntaxe Jinja ; de plus les indices de liste commencent à 0." }
+    ],
+    summary: "Jinja dans un playbook : vars.input.records[0].<attribut> (par exemple srcIpAddr) pour le premier enregistrement fourni en entrée.",
+    source: { label:"FortiSIEM – Playbooks et connecteurs (Jinja)", url:"https://docs.fortinet.com/document/fortisiem/7.0.2/user-guide/473578" }
+  },
+  {
+    id: "rule-groupby-restrictive-53",
+    text: "Refer to the exhibit. The rule is not generating an incident, but the search parameters are matching events in the Analytics tab. What is wrong with the rule conditions?",
+    multiple: false,
+    exhibits: [{ type:"subpattern", title:"Edit SubPattern", name:"Failed_Logon_Windows",
+      filters:[{attr:"Source IP",op:"=",val:"192.168.26.109",next:"AND"},{attr:"Destination IP",op:"IN",val:"Group: Windows",next:"AND"},{attr:"Destination Host Name",op:"CONTAIN",val:"training.org",next:"AND"}],
+      agg:{attr:"COUNT(Source IP)",op:">=",val:"2"},
+      groupBy:["Destination IP","User"] }],
+    options: [
+      { key:"A", text:"The Destination Host Name value is not fully qualified.", correct:false,
+        why:"Faux. L'opérateur CONTAIN accepte une partie du nom, et la même recherche renvoie des résultats dans Analytics : le filtre est donc correct." },
+      { key:"B", text:"The Group By attributes are too restrictive.", correct:true,
+        why:"Correct. Les événements sont répartis par combinaison Destination IP + User avant l'application de la contrainte d'agrégat : aucun groupe n'atteint le seuil de 2. Les événements existent (ils apparaissent dans Analytics) mais sont dispersés sur trop de groupes." },
+      { key:"C", text:"The Aggregate attribute is too restrictive.", correct:false,
+        why:"Faux. Un seuil de 2 est bas ; le problème vient de la répartition des événements par le Group By, pas du seuil." },
+      { key:"D", text:"The Event Type refers to a CMDB lookup, but it should refer to an event lookup.", correct:false,
+        why:"Faux. Aucun type d'événement n'apparaît dans les filtres de l'exhibit, et un lookup CMDB n'en est pas la cause." }
+    ],
+    summary: "Le Group By détermine comment les événements sont regroupés avant les contraintes d'agrégat : un regroupement trop fin peut empêcher tout groupe d'atteindre le seuil.",
+    source: { label:"FortiSIEM – Création de règles : Group By et agrégats", url:"https://docs.fortinet.com/document/fortisiem/7.4.1/user-guide/903877" }
+  },
+  {
+    id: "groupby-count-54",
+    text: "Refer to the exhibit. If you group these events by the Reporting Device, Reporting IP, and Application Category attributes, how many results will FortiSIEM display?",
+    multiple: false,
+    exhibits: [{ type:"table", title:"Events", cols:[{name:"Source IP"},{name:"Reporting Device"},{name:"Reporting IP"},{name:"Event Type"},{name:"User"},{name:"Application Category"}],
+      rows:[["15.2.3.4","FW01","10.1.1.1","Logon","Mike","DB"],["21.3.4.5","FW02","10.1.1.2","Logon","Bob","WebApp"],["14.12.3.1","FW01","10.1.1.1","Logon","Alice","SSH"],["192.168.1.5","FW03","10.1.1.3","Logon","Alice","DB"],["10.1.1.1","FW01","10.1.1.1","Logon","Bob","DB"],["123.123.1.1","FW04","10.1.1.4","Logon","Mike","SSH"]] }],
+    options: [
+      { key:"A", text:"Six", correct:false,
+        why:"Faux. Six supposerait que chaque ligne soit unique ; or les lignes 1 et 5 ont la même combinaison FW01 / 10.1.1.1 / DB." },
+      { key:"B", text:"Five", correct:true,
+        why:"Correct. Les combinaisons sont : FW01-10.1.1.1-DB (lignes 1 et 5, fusionnées), FW02-10.1.1.2-WebApp, FW01-10.1.1.1-SSH, FW03-10.1.1.3-DB et FW04-10.1.1.4-SSH, soit 5 résultats." },
+      { key:"C", text:"Three", correct:false,
+        why:"Faux. Trois serait le résultat d'un regroupement par une seule colonne moins fine ; ici les trois attributs combinés restent distincts pour la plupart des lignes." },
+      { key:"D", text:"Four", correct:false,
+        why:"Faux. Seules deux lignes sont identiques : 6 − 1 = 5 groupes, pas 4." }
+    ],
+    summary: "Un Group By produit une ligne par combinaison unique de ses attributs ; les lignes identiques sur tous ces attributs fusionnent.",
+    source: { label:"FortiSIEM – Group By and Display Fields", url:"https://docs.fortinet.com/document/fortisiem/7.5.0/user-guide/909482" }
+  },
+  {
+    id: "vpn-gateway-group-55",
+    text: "Refer to the exhibit. What is the Group: VPN Gateway value a reference to?",
+    multiple: false,
+    exhibits: [{ type:"filter", title:"Analytics Search", rows:[{attr:"Source IP",op:"IN",val:"Group: VPN Gateway",next:"AND"}], last:"15", unit:"Minutes", limit:"100" }],
+    options: [
+      { key:"A", text:"A configuration management database (CMDB) device group", correct:true,
+        why:"Correct. Les valeurs « Group: » désignent des groupes de la CMDB ; avec l'opérateur IN sur Source IP, la recherche prend toutes les adresses IP des équipements du groupe « VPN Gateway »." },
+      { key:"B", text:"A FortiSIEM rule folder", correct:false,
+        why:"Faux. Un dossier de règles regroupe des règles ; il ne contient pas d'adresses IP exploitables dans un filtre de recherche." },
+      { key:"C", text:"A FortiSIEM watchlist", correct:false,
+        why:"Faux. Une watchlist s'affiche sous la forme « Watch List: nom », pas « Group: nom »." },
+      { key:"D", text:"A FortiGate address group", correct:false,
+        why:"Faux. Les groupes d'adresses FortiGate sont des objets du pare-feu, non référencés par FortiSIEM avec la syntaxe « Group: »." }
+    ],
+    summary: "Dans les filtres FortiSIEM, « Group: <nom> » référence un groupe d'équipements de la CMDB.",
+    source: { label:"FortiSIEM – Groupes CMDB", url:"https://docs.fortinet.com/document/fortisiem/7.2.2/user-guide/47862" }
   }
-
 ];
 
 /* ---------------- Logique ---------------- */
