@@ -214,6 +214,18 @@
       <button class="hc" id="hc-join"><span class="ic">📱</span><b>Rejoindre une partie</b><span class="d">Étudiant : saisis le code affiché au tableau (ou scanne le QR code).</span></button>
       <button class="hc" id="hc-solo"><span class="ic">📝</span><b>Réviser seul</b><span class="d">Questionnaire individuel avec explications détaillées après chaque réponse.</span></button>
     </div>
+    <div style="text-align:center;margin-top:1.2rem"><button class="ghost" id="hc-teach">🔒 Espace enseignant : toutes les questions et corrections</button></div>
+  </section>
+
+  <section id="screen-teacher" class="hidden" style="max-width:1000px;margin:1rem auto">
+    <div id="t-gate" class="card" style="max-width:480px;margin:2rem auto">
+      <h2 style="margin-top:0">Espace enseignant</h2>
+      <label for="t-pw"><b>Mot de passe</b></label>
+      <input id="t-pw" type="password" autocomplete="off">
+      <div class="actions"><button class="primary" id="t-ok">Ouvrir</button><button class="ghost" id="t-back">Retour</button></div>
+      <p id="t-msg" class="hint"></p>
+    </div>
+    <div id="t-body" class="hidden"></div>
   </section>
 
   <section id="screen-join" class="card hidden" style="max-width:640px;margin:1rem auto">
@@ -3435,7 +3447,7 @@ const MOCK = new URLSearchParams(location.search).has("mock");
 const SYM = ["▲","◆","●","■"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = () => Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join("");
-const SCREENS = ["screen-home","screen-start","screen-quiz","screen-end","screen-join","screen-host","screen-play"];
+const SCREENS = ["screen-home","screen-start","screen-quiz","screen-end","screen-join","screen-host","screen-play","screen-teacher"];
 show = function(screen){
   SCREENS.forEach(s => $(s).classList.toggle("hidden", s!==screen));
   document.body.classList.toggle("host", screen==="screen-host");
@@ -3824,6 +3836,28 @@ document.addEventListener("keydown", e => {
 const joinParam = new URLSearchParams(location.search).get("join");
 if(joinParam){ $("jcode").value=joinParam.toUpperCase(); show("screen-join"); $("jname").focus(); }
 else show("screen-home");
+
+/* ---------- Espace enseignant (lecture seule, protégé par mot de passe) ---------- */
+const TH="a24556aeea2411cffe53c0542b74827a0275b0c189923159d9be83b682385791";
+async function sha(s){ const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function renderTeacher(){
+  const body=$("t-body");
+  let h='<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0"><h2 style="margin:0;flex:1">Corrigé complet ('+QUESTIONS.length+' questions)</h2><button class="ghost" id="t-print">Imprimer</button><button class="ghost" id="t-exit">Quitter</button></div>';
+  QUESTIONS.forEach((q,i)=>{
+    h+='<div class="card tq" style="margin:.8rem 0"><div class="hint">Question '+(i+1)+(q.multiple?" · plusieurs réponses":"")+'</div><p style="font-size:1.05rem"><b>'+esc(q.text)+'</b></p>';
+    (q.exhibits||[]).forEach(ex=>{ h+='<div style="max-width:560px;margin:.4rem 0">'+EX[ex.type](ex).replace("cursor:zoom-in","")+'</div>'; });
+    q.options.forEach(o=>{ h+='<div style="margin:.4rem 0;padding:.5rem .7rem;border-left:5px solid '+(o.correct?"#1a8f3a":"#c0392b")+';background:'+(o.correct?"rgba(26,143,58,.12)":"rgba(192,57,43,.08)")+'"><b>'+o.key+'. '+esc(o.text)+'</b> '+(o.correct?"✔ Correct":"✘ Faux")+'<div style="margin-top:.2rem">'+esc(o.why)+'</div></div>'; });
+    h+='<p><b>À retenir :</b> '+esc(q.summary)+'</p><p class="hint">Source : <a href="'+q.source.url+'" target="_blank" rel="noopener">'+esc(q.source.label)+'</a></p></div>';
+  });
+  body.innerHTML=h;
+  $("t-print").onclick=()=>window.print();
+  $("t-exit").onclick=()=>{ body.innerHTML=""; body.classList.add("hidden"); $("t-gate").classList.remove("hidden"); $("t-pw").value=""; show("screen-home"); };
+}
+$("hc-teach").onclick=()=>{ show("screen-teacher"); $("t-gate").classList.remove("hidden"); $("t-body").classList.add("hidden"); $("t-pw").focus(); };
+$("t-back").onclick=()=>show("screen-home");
+async function tryTeacher(){ if(await sha($("t-pw").value)===TH){ $("t-gate").classList.add("hidden"); $("t-body").classList.remove("hidden"); renderTeacher(); } else $("t-msg").textContent="Mot de passe incorrect."; }
+$("t-ok").onclick=tryTeacher;
+$("t-pw").addEventListener("keydown",e=>{ if(e.key==="Enter") tryTeacher(); });
 
 $("btn-solo-back").onclick=()=>show("screen-home");
 </script>
