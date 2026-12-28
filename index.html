@@ -182,6 +182,10 @@
   .whyp{font-size:.82rem;margin:.1rem 0 .7rem .3rem;border-left:4px solid var(--line);padding-left:.6rem}
 
   .hgrid:not(.has-ex) .tile{font-size:1.7rem}
+
+  .leave{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:.15rem .6rem;font-size:.8rem;font-weight:700;cursor:pointer;margin-left:.4rem}
+  .leave:hover{border-color:#d8281c;color:#d8281c}
+  .hq.long{font-size:clamp(1.25rem,1.5vw + .9vh,2.5rem);line-height:1.25}
 </style>
 </head>
 <body>
@@ -2587,8 +2591,24 @@ const EX = {
       <div class="lbl">Time Range</div>
       <div><span class="tabs"><span>Real-time</span><span class="on">Relative</span><span>Absolute</span></span>
         &nbsp; Last <span class="field" style="display:inline-block;min-width:2.5em">${esc(d.last)}</span> <span class="field" style="display:inline-block">${esc(d.unit)} ▾</span></div>
-      <div class="lbl">Result Limit</div><div><span class="field" style="display:inline-block;min-width:3.5em">${esc(d.limit)}</span> K rows</div>
+      ${d.limit?`<div class="lbl">Result Limit</div><div><span class="field" style="display:inline-block;min-width:3.5em">${esc(d.limit)}</span> K rows</div>`:""}
+      ${d.nested?`<div class="lbl">Nested Time Range</div><div>◉ Relative &nbsp; Last <span class="field" style="display:inline-block;min-width:2.5em">${esc(d.nested[0])}</span> <span class="field" style="display:inline-block">${esc(d.nested[1])} ▾</span><br><span class="dim">○ Absolute</span></div>`:""}
       <div class="btns"><span class="b p">Apply &amp; Run</span><span class="b">Apply</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Fenêtre de dialogue : liste de champs libellé / valeur
+  dialog(d){
+    const rows = d.fields.map(f => `<tr><td style="width:32%;text-align:right;color:#5b6a7e;padding-right:.8em">${esc(f[0])}</td><td><span class="field">${esc(f[1])}</span></td></tr>`).join("");
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div><table>${rows}</table><div class="btns"><span class="b p">${esc(d.ok||"Save")}</span><span class="b">Cancel</span></div></div>`;
+  },
+  // Étape 2 d'une règle : fenêtre de temps + sous-motif
+  rulewin(d){
+    return `<div class="ex"><div class="ex-title">${esc(d.title)}</div>
+      <div><span class="tabs"><span>Step 1: General</span><span class="on">Step 2: Define Condition</span><span>Step 3: Define Action</span></span></div>
+      <div class="lbl">Condition</div>
+      <div>If this Pattern occurs within any <span class="field" style="display:inline-block;min-width:3em">${esc(d.window)}</span> second time window</div>
+      <table style="margin-top:.6em"><tr><th>Subpattern</th><th>Next</th></tr>
+        <tr><td><span class="field">${esc(d.subpattern)}</span></td><td><span class="field">&nbsp;</span></td></tr></table>
+      <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
   },
   // Sous-motif d'une règle
   subpattern(d){
@@ -2629,6 +2649,7 @@ const EX = {
       <div class="lbl">Severity</div><div>${sev}</div>
       <div class="lbl">Scope</div><table>${scope}</table>
       <div class="lbl">Actions</div><div class="gridlist" style="grid-template-columns:1fr">${acts}</div>
+      ${d.settings?`<div class="lbl">Settings</div>${d.settings.map(s=>`<div>${chk(false)}${esc(s)}</div>`).join("")}`:""}
       <div class="btns"><span class="b p">Save</span><span class="b">Cancel</span></div></div>`;
   },
   // Tableau de résultats
@@ -2874,7 +2895,193 @@ const QUESTIONS = [
     ],
     summary: "Statuts d'un incident : Active, Auto Cleared, Manually Cleared, System Cleared (0 à 3). La Resolution (True Positive, False Positive) est un attribut distinct. Les versions récentes ajoutent aussi Externally Cleared.",
     source: { label:"FortiSIEM – Incident status (User Guide 7.2.5)", url:"https://docs2.fortinet.com/document/fortisiem/7.2.5/user-guide/701048" }
+  },
+  {
+    id: "automation-notify-12",
+    text: "In an automation policy, which two methods can you use to notify analysts when an incident is triggered? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"Syslog", correct:false,
+        why:"Faux. La politique d'automatisation ne propose pas d'action Syslog. Les actions disponibles sont : email/SMS/webhook, script de remédiation, politique d'intégration, création de cas, SNMP, XML sur HTTP(S), ticket Remedy et FortiAI." },
+      { key:"B", text:"FortiSIEM Case", correct:true,
+        why:"Correct. L'action « Create Case when an incident is created » ouvre automatiquement un cas dans FortiSIEM et l'assigne (avec une politique de gestion de cas) : les analystes en sont ainsi informés." },
+      { key:"C", text:"Email", correct:true,
+        why:"Correct. L'action « Send Email/SMS/Webhook to the target users » envoie la notification d'incident aux utilisateurs ciblés." },
+      { key:"D", text:"Pop-up window", correct:false,
+        why:"Faux. Aucune action de la politique d'automatisation n'affiche une fenêtre pop-up. Les incidents se consultent dans l'interface FortiSIEM, mais ce n'est pas une méthode de notification configurable." }
+    ],
+    summary: "Pour avertir les analystes, la politique d'automatisation peut envoyer un email/SMS/webhook ou créer automatiquement un cas FortiSIEM. Syslog et pop-up ne font pas partie des actions.",
+    source: { label:"FortiSIEM – Automation Policy (actions disponibles)", url:"https://help.fortinet.com/fsiem/7-2-2/Online-Help/HTML5_Help/Notification_Settings.htm" }
+  },
+  {
+    id: "automation-trigger-13",
+    text: "Which two elements can you use to define how an automation policy activates? (Choose two.)",
+    multiple: true,
+    options: [
+      { key:"A", text:"Lookup table", correct:false,
+        why:"Faux. Une lookup table sert à enrichir ou comparer des données dans les recherches et les règles ; elle ne figure pas dans les critères d'activation d'une politique d'automatisation." },
+      { key:"B", text:"Time range", correct:true,
+        why:"Correct. « Time Range » est un critère de portée de la politique : elle ne s'active que dans la plage horaire choisie (ANY par défaut)." },
+      { key:"C", text:"Watchlist", correct:false,
+        why:"Faux. Les watchlists sont utilisées par les règles et les recherches (par exemple pour alimenter une liste d'IP pour FortiGate), mais pas comme critère d'activation d'une politique d'automatisation." },
+      { key:"D", text:"Rules", correct:true,
+        why:"Correct. « Rules » détermine quelles règles (ou groupes de règles) déclenchent la politique. Les autres critères de portée sont Severity, Affected Items et Affected Orgs." }
+    ],
+    summary: "Une politique d'automatisation s'active selon sa portée : Severity, Rules, Time Range, Affected Items et Affected Orgs. Rules et Time Range sont les deux éléments proposés ici.",
+    source: { label:"FortiSIEM – Automation Policy (portée : Rules, Time Range, Affected Items, Affected Orgs)", url:"https://help.fortinet.com/fsiem/7-2-2/Online-Help/HTML5_Help/Notification_Settings.htm" }
+  },
+  {
+    id: "automation-script-14",
+    text: "Where must you define and assign a custom python script as a remediation action?",
+    exhibits: [ { type:"dialog", title:"Automation Policy > Define Script/Remediation", fields:[["Type","◉ Remediation Script   ○ Legacy Script"],["Script","Fortinet FortiOS - Block Source IP FortiOS via API"],["Protocol","HTTPS"],["Enforce On","Device:FortiGate50B, Device:FortiGate90D"],["Run On","Supervisor"],["VDOM",""]] } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"Remediation Policy", correct:false,
+        why:"Faux. Il n'existe pas de « Remediation Policy » : la remédiation est une action d'une politique d'automatisation." },
+      { key:"B", text:"Automation Policy", correct:true,
+        why:"Correct. Dans la politique d'automatisation, l'action « Run Remediation/Script » ouvre la fenêtre Define Script/Remediation (visible dans l'exhibit), où l'on choisit le script, la cible (Enforce On) et le nœud d'exécution. La politique d'automatisation a remplacé la Notification Policy." },
+      { key:"C", text:"Script Policy", correct:false,
+        why:"Faux. Aucune « Script Policy » n'existe dans FortiSIEM ; les scripts se choisissent dans l'action de remédiation d'une politique d'automatisation." },
+      { key:"D", text:"Rule Engine Policy", correct:false,
+        why:"Faux. Le moteur de règles détecte et crée les incidents ; la réponse automatique (remédiation) se configure dans la politique d'automatisation, pas dans le moteur de règles." }
+    ],
+    summary: "La remédiation automatique se définit dans la politique d'automatisation : action « Run Remediation/Script », puis Define Script/Remediation (script, Enforce On, Run On).",
+    source: { label:"FortiSIEM – Remediating an Incident : politique de notification/automatisation", url:"https://docs.fortinet.com/document/fortisiem/7.0.0/user-guide/40371" }
+  },
+  {
+    id: "automation-enforce-15",
+    text: "Refer to the exhibits. If a rule containing the automation policy shown in the exhibits triggers, what will happen?",
+    exhibits: [
+      { type:"automation", title:"Automation Policy", name:"Automation",
+        severities:[["Low",false],["Medium",false],["High",true]],
+        scope:[["Rules","Group:Network"],["Time Range","ANY"],["Affected Items","ANY"],["Affected Orgs","Rule:Aviation"]],
+        actions:[["Send Email/SMS/Webhook to the target users.",true],["Run Remediation/Script.",true],["Invoke an Integration Policy.",false,"Run: no policy"],["Create Case when an incident is created.",false],["Send SNMP message",false],["Send XML file over HTTP(S)",false],["Open Remedy ticket",false],["Invoke FortiAI and update Comments",false]],
+        settings:["Do not notify when an incident is cleared automatically.","Do not notify when an incident is cleared manually.","Do not notify when an incident is cleared by system."] },
+      { type:"dialog", title:"Define Script/Remediation", fields:[["Type","◉ Remediation Script   ○ Legacy Script"],["Script","Fortinet FortiOS - Block Source IP FortiOS via API"],["Protocol","HTTPS"],["Enforce On","Device:FortiGate50B, Device:FortiGate90D"],["Run On","Supervisor"],["VDOM",""]] }
+    ],
+    multiple: false,
+    options: [
+      { key:"A", text:"Associated source IP addresses will be blocked on devices in the Aviation organization.", correct:false,
+        why:"Faux. « Aviation » figure dans Affected Orgs : c'est un critère de portée qui filtre les incidents concernés, pas la cible du blocage." },
+      { key:"B", text:"Associated source IP addresses will be blocked on all FortiGate firewalls.", correct:false,
+        why:"Faux. Le champ Enforce On limite le blocage à deux équipements précis, pas à tous les FortiGate du parc." },
+      { key:"C", text:"Associated source IP addresses will be blocked on devices in the Network CMDB group.", correct:false,
+        why:"Faux. « Group:Network » est la valeur du champ Rules (groupe de règles qui active la politique), pas un groupe CMDB d'équipements cibles." },
+      { key:"D", text:"Associated source IP addresses will be blocked on two FortiGate firewalls.", correct:true,
+        why:"Correct. Le script « Block Source IP FortiOS via API » s'exécute avec Enforce On = FortiGate50B et FortiGate90D : les IP source sont bloquées sur ces deux pare-feux uniquement." }
+    ],
+    summary: "Le champ Enforce On désigne les équipements sur lesquels le script s'applique. Rules, Affected Orgs et Severity définissent seulement quand la politique s'active.",
+    source: { label:"FortiSIEM – Automation Policy et Remediation", url:"https://help.fortinet.com/fsiem/7-2-2/Online-Help/HTML5_Help/Notification_Settings.htm" }
+  },
+  {
+    id: "rule-time-window-16",
+    text: "Refer to the exhibit. When the subpattern is matched, what does the time condition of 60 seconds mean?",
+    exhibits: [ { type:"rulewin", title:"Add New Rule", window:"60", subpattern:"VPNLogon" } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"The subpattern must be matched at least twice within 60 seconds to trigger this rule.", correct:false,
+        why:"Faux. Le nombre d'occurrences requis se règle dans la condition d'agrégation du sous-motif (COUNT(Matched Events) >= N), pas dans la fenêtre de temps." },
+      { key:"B", text:"The rule will trigger remediation actions every 60 seconds when the subpattern is triggered.", correct:false,
+        why:"Faux. La fenêtre de temps ne planifie aucune remédiation. Les actions de réponse relèvent de la politique d'automatisation." },
+      { key:"C", text:"The rule engine will evaluate events every 60 seconds looking for the subpattern.", correct:false,
+        why:"Faux. Une règle Streaming évalue les événements en continu. Les 60 secondes ne sont pas une fréquence d'évaluation mais une durée de corrélation." },
+      { key:"D", text:"It is the time period over which the rule will aggregate and evaluate events.", correct:true,
+        why:"Correct. C'est la fenêtre glissante pendant laquelle FortiSIEM agrège les événements et évalue les conditions du sous-motif. Elle se règle à l'étape 2 (Define Condition), ce qui confirme que la fenêtre n'est pas dans l'onglet General." }
+    ],
+    summary: "« If this Pattern occurs within any N second time window » : N est la fenêtre glissante d'agrégation et d'évaluation de la règle, saisie à l'étape Define Condition.",
+    source: { label:"FortiSIEM – Creating Rules : Step 2 Define Conditions", url:"https://help.fortinet.com/fsiem/6-3-0/Online-Help/HTML5_Help/Creating-rules.html" }
+  },
+  {
+    id: "nested-datatype-17",
+    text: "What must match when referencing an inner query from an outer query?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Both must be event queries.", correct:false,
+        why:"Faux. La requête interne peut être une requête d'événements ou une requête CMDB : FortiSIEM documente les deux cas (outer event / inner event, outer event / inner CMDB)." },
+      { key:"B", text:"Both must be CMDB lookups.", correct:false,
+        why:"Faux. Rien n'impose que les deux requêtes soient des recherches CMDB ; l'externe est souvent une requête d'événements." },
+      { key:"C", text:"Both must reference IP addresses.", correct:false,
+        why:"Faux. L'IP est un exemple courant (Source IP, Device IP), mais le lien peut porter sur n'importe quel attribut du moment que les types correspondent (utilisateur, nom d'hôte, etc.)." },
+      { key:"D", text:"Both must have the same data type.", correct:true,
+        why:"Correct. Pour qu'une requête imbriquée fonctionne, le type de donnée de l'attribut filtré dans la requête externe doit correspondre à celui de la colonne d'affichage choisie dans la requête interne." }
+    ],
+    summary: "Requête imbriquée : l'attribut de la requête externe et la colonne de la requête interne doivent avoir le même type de donnée (IP avec IP, chaîne avec chaîne...).",
+    source: { label:"FortiSIEM – Nested queries (outer / inner event query, inner CMDB query)", url:"https://docs.fortinet.com/document/fortisiem/7.1.7/user-guide/914731" }
+  },
+  {
+    id: "nested-timerange-18",
+    text: "Refer to the exhibit. Which statement about the time range settings defined in the nested query is accurate?",
+    exhibits: [ { type:"filter", title:"Analytics Search", rows:[{attr:"Source IP",op:"NOT IN",val:"Device IP: Approved Devices",next:"AND"}], last:"10", unit:"Minutes", limit:"100", nested:["30","Days"] } ],
+    multiple: false,
+    options: [
+      { key:"A", text:"FortiSIEM will list source IP addresses found the last 10 minutes of events from each day in the Approved Devices report from the last 30 days.", correct:false,
+        why:"Faux. Les 10 minutes ne sont pas répétées chaque jour : la plage de 10 minutes s'applique une seule fois à la requête externe." },
+      { key:"B", text:"FortiSIEM will search in real time using 10 minute blocks for a source IP address that is not in the Approved Devices report from the last 30 days.", correct:false,
+        why:"Faux. Le mode choisi est Relative, pas Real-time, et il n'y a pas de découpage en blocs de 10 minutes." },
+      { key:"C", text:"FortiSIEM will search the last 30 days of events for a source IP address that is not in the Approved Devices report.", correct:false,
+        why:"Faux. Les 30 jours concernent le rapport interne (Approved Devices), pas la recherche principale qui ne porte que sur les 10 dernières minutes." },
+      { key:"D", text:"FortiSIEM will search the last 10 minutes of events for a source IP address that is not in the Approved Devices report from the last 30 days.", correct:true,
+        why:"Correct. Plage principale : 10 dernières minutes d'événements. Nested Time Range : le rapport Approved Devices est calculé sur 30 jours. On cherche donc les Source IP récentes absentes de la liste des équipements approuvés (NOT IN)." }
+    ],
+    summary: "Le Time Range règle la requête externe ; le Nested Time Range règle la période de la requête interne (ici le rapport sur 30 jours). Les deux plages sont indépendantes.",
+    source: { label:"FortiSIEM – Nested queries : Time Range et Nested Time Range", url:"https://docs.fortinet.com/document/fortisiem/7.1.7/user-guide/914731" }
+  },
+  {
+    id: "cmdb-select-19",
+    text: "How can you query the configuration management database (CMDB) in an analytics search?",
+    multiple: false,
+    options: [
+      { key:"A", text:"Click Value > Select from CMDB.", correct:true,
+        why:"Correct. Dans un filtre de recherche, on clique dans le champ Value puis on choisit « Select from CMDB » (ou « Select from Report ») pour comparer l'attribut à des valeurs issues de la CMDB." },
+      { key:"B", text:"On the CMDB tab, select an entry, and then click Create Search.", correct:false,
+        why:"Faux. Il n'existe pas de bouton « Create Search » dans l'onglet CMDB pour lancer une recherche analytique." },
+      { key:"C", text:"On the Admin tab, click CMDB Search.", correct:false,
+        why:"Faux. L'onglet Admin sert à la configuration ; la recherche se fait depuis l'onglet Analytics." },
+      { key:"D", text:"Click Attribute > Select from CMDB.", correct:false,
+        why:"Faux. L'option « Select from CMDB » se trouve dans le champ Value, pas dans le champ Attribute (qui liste les attributs d'événement)." }
+    ],
+    summary: "Dans une recherche analytique : Value > Select from CMDB (ou Select from Report) pour utiliser des équipements CMDB comme valeurs de filtre ; l'onglet CMDB Attribute permet aussi de chercher directement dans la CMDB.",
+    source: { label:"FortiSIEM – Specifying search filters (Select from Report / Select from CMDB)", url:"https://docs.fortinet.com/document/fortisiem/7.1.5/user-guide/2859" }
+  },
+  {
+    id: "cmdb-report-20",
+    text: "Refer to the exhibits. Which information will this analytics search display?",
+    exhibits: [
+      { type:"filter", title:"Analytics Search", rows:[{attr:"Destination IP",op:"IN",val:"Device IP: Server Inventory",next:"AND"},{attr:"Event Type",op:"IN",val:"Group: Logon Failure",next:"AND"}], last:"10", unit:"Days" },
+      { type:"dialog", title:"Inner Query Value : Select From Report", ok:"OK", fields:[["Report","Server Inventory"],["Attribute","Device IP"]] }
+    ],
+    multiple: false,
+    options: [
+      { key:"A", text:"Failed machine login events with a source IP address of servers in the Device IP report", correct:false,
+        why:"Faux. Le filtre porte sur Destination IP, pas sur Source IP : on cherche les échecs de connexion dont la destination est un serveur." },
+      { key:"B", text:"All servers in the Logon Failure user group", correct:false,
+        why:"Faux. « Logon Failure » est un groupe de types d'événements (Event Type), pas un groupe d'utilisateurs. La recherche renvoie des événements, pas une liste de serveurs." },
+      { key:"C", text:"Failed login events from all servers in the Server Inventory configuration management database (CMDB) report", correct:true,
+        why:"Correct. La requête interne renvoie le Device IP du rapport Server Inventory ; la requête externe garde les événements de type « Logon Failure » dont la Destination IP appartient à cette liste : échecs de connexion visant les serveurs de l'inventaire." },
+      { key:"D", text:"Failed login events from all servers defined in the CMDB", correct:false,
+        why:"Faux, car trop large : seuls les serveurs retournés par le rapport Server Inventory sont pris en compte, pas tous les équipements de la CMDB." }
+    ],
+    summary: "IN + « Device IP: Server Inventory » = requête imbriquée : la valeur vient d'un rapport. Combiné à Event Type IN Group: Logon Failure, on obtient les échecs de connexion vers les serveurs de l'inventaire.",
+    source: { label:"FortiSIEM – Nested queries et Select from Report", url:"https://docs.fortinet.com/document/fortisiem/7.1.7/user-guide/914731" }
+  },
+  {
+    id: "watchlist-fortigate-21",
+    text: "When using user and entity behavior analytics (UEBA) on FortiSIEM, what can you use to dynamically supply a list of suspicious IP addresses to FortiGate for blocking?",
+    multiple: false,
+    options: [
+      { key:"A", text:"The Fortinet Security Fabric", correct:false,
+        why:"Faux. Le Security Fabric est le cadre d'intégration : le connecteur de la FortiGate est créé dans Security Fabric > External Connectors, mais ce n'est pas lui qui contient et met à jour la liste d'IP." },
+      { key:"B", text:"Secure Copy Protocol (SCP)", correct:false,
+        why:"Faux. SCP sert à transférer des fichiers ; FortiSIEM ne l'utilise pas pour alimenter dynamiquement la FortiGate." },
+      { key:"C", text:"FortiSIEM watchlists", correct:true,
+        why:"Correct. Les règles UEBA ajoutent les IP suspectes à une watchlist (par exemple « Fabric Threats »). La FortiGate interroge cette watchlist via un connecteur de type « IP Address Threat Feed » (API REST de watchlist) et se met à jour à intervalle régulier." },
+      { key:"D", text:"FortiSIEM lookup tables", correct:false,
+        why:"Faux. Les lookup tables enrichissent les événements et les recherches, mais elles ne sont pas exposées comme flux de menaces consommable par une FortiGate." }
+    ],
+    summary: "Chaîne UEBA → FortiGate : règle UEBA → watchlist FortiSIEM (Fabric Threats) → threat feed IP de la FortiGate (External Connector, mise à jour périodique) → politique de blocage.",
+    source: { label:"FortiSIEM – Integrate Watch Lists into FortiGate", url:"https://docs.fortinet.com/document/fortisiem/7.1.1/agentless-ztna-with-fortisiem-ueba-and-fortigate/76512/integrate-watchlists-into-fortigate" }
   }
+
 ];
 
 /* ---------------- Logique ---------------- */
@@ -3052,6 +3259,7 @@ show = function(screen){
   SCREENS.forEach(s => $(s).classList.toggle("hidden", s!==screen));
   document.body.classList.toggle("host", screen==="screen-host");
   document.body.classList.toggle("play", screen==="screen-play");
+  if(screen!=="screen-host") document.documentElement.style.fontSize="";
 };
 
 /* ---------- Transport ---------- */
@@ -3113,7 +3321,7 @@ function exhibitsEl(q){
 }
 const sameSet = (a,b) => a.length===b.length && a.every(k=>b.includes(k));
 const goodKeys = q => q.options.filter(o=>o.correct).map(o=>o.key);
-const qLimit = (q,base) => Math.round(base*(q.exhibits?1.5:1));
+const qLimit = (q,base) => Math.round(base*(q.exhibits?2:1));
 
 /* ============================================================
    ENSEIGNANT (hôte)
@@ -3138,9 +3346,11 @@ function hostMsg(m){
   if(m.t==="hello"){
     let p = G.players.get(m.pid);
     if(!p){ p = {pid:m.pid, name:m.name.slice(0,40), score:0, ok:0, ko:0, none:0, last:null, hist:[], on:true}; G.players.set(m.pid,p); }
-    p.on = true;
+    p.on = true; p.left=false;
     G.net.send(m.pid, {t:"welcome", total:QUESTIONS.length, phase:G.phase, qi:G.qi, remainingMs:Math.max(0,G.qStart+G.limitMs-Date.now()), answered:G.answers.has(m.pid), score:p.score, rank:rankOf(p.pid), last:p.last, you:p.name});
     if(G.phase==="lobby") renderHost(); else updateCounters();
+  } else if(m.t==="leave"){
+    const p=G.players.get(m.pid); if(p){ p.on=false; p.left=true; if(G.phase==="lobby") renderHost(); else updateCounters(); }
   } else if(m.t==="bye"){
     const p=G.players.get(m.pid); if(p){ p.on=false; if(G.phase==="lobby") renderHost(); else updateCounters(); }
   } else if(m.t==="answer"){
@@ -3227,10 +3437,23 @@ function tilesHtml(q, mode){
 }
 function fullTable(rows, cls){
   const head=`<tr><th>#</th><th>Participant</th><th class="n">✔ Bonnes</th><th class="n">✘ Fausses</th><th class="n">Sans rép.</th><th class="n">Score</th></tr>`;
-  const body=rows.map((p,i)=>`<tr class="${i===0?"top1":""}"><td>${i+1}</td><td>${esc(p.name)}${p.on?"":' <small style="opacity:.5">(déconnecté)</small>'}</td><td class="n okc">${p.ok}</td><td class="n koc">${p.ko}</td><td class="n">${p.none}</td><td class="n">${p.score}</td></tr>`).join("");
+  const body=rows.map((p,i)=>`<tr class="${i===0?"top1":""}"><td>${i+1}</td><td>${esc(p.name)}${p.on?"":` <small style="opacity:.5">(${p.left?"a quitté":"déconnecté"})</small>`}</td><td class="n okc">${p.ok}</td><td class="n koc">${p.ko}</td><td class="n">${p.none}</td><td class="n">${p.score}</td></tr>`).join("");
   return `<table class="lb">${head}${body}</table>`;
 }
-function renderHost(){
+/* Ajuste la taille du texte pour que tout tienne sur l'écran projeté ;
+   on ne défile que si, même à la taille minimale, le contenu dépasse. */
+function fitHost(){
+  const el=hostEl(); if(!el || el.classList.contains("hidden")) return;
+  const root=document.documentElement;
+  const base=Math.min(46, Math.max(20, innerWidth*0.0105 + innerHeight*0.0135));
+  let hs=1; root.style.fontSize=base.toFixed(2)+"px";
+  const over=()=>root.scrollHeight > innerHeight+2;
+  const minHs = (G && G.phase==="question") ? 0.28 : 0.8;
+  while(over() && hs>minHs){ hs-=0.03; root.style.fontSize=(base*hs).toFixed(2)+"px"; }
+}
+window.addEventListener("resize", ()=>{ if(G) fitHost(); });
+function renderHost(){ renderHost0(); fitHost(); }
+function renderHost0(){
   const el=hostEl(); if(!G) return;
   el.classList.toggle("showwhy", G.showWhy);
   if(G.phase==="lobby"){
@@ -3244,7 +3467,7 @@ function renderHost(){
       <div class="qr">${qr}</div>
       <div class="chip" style="font-size:1rem">👥 ${list.length} participant(s) ${G.ready?"":"· connexion au service…"}</div>
       <div class="plist">${list.map(p=>`<span>${esc(p.name)}</span>`).join("")}</div>
-      <div class="hbtns"><label style="color:var(--muted);font-size:.8rem">Secondes par question
+      <div class="hbtns"><label style="color:var(--muted);font-size:.8rem">Secondes par question (×2 si image)
         <input id="h-base" type="number" min="15" max="300" value="${G.base}" style="width:5.5em;display:inline-block;padding:.2rem .4rem;font-size:.9rem"></label>
         <button class="primary" id="h-go" ${list.length&&G.ready?"":"disabled"}>▶ Démarrer (${QUESTIONS.length} questions)</button></div>
       <div class="hint2" style="color:var(--muted);font-size:.7rem">Espace / Entrée = étape suivante · E = explications · T = tous les participants</div></div>`;
@@ -3254,7 +3477,7 @@ function renderHost(){
   else if(G.phase==="question"){
     const q=QUESTIONS[G.qi], nb=goodKeys(q).length;
     el.innerHTML = topBar(`<span class="chip">Question ${G.qi+1} / ${QUESTIONS.length}</span><span class="chip" id="h-answered"></span><span class="timer" id="h-timer">${Math.ceil(G.limitMs/1000)}</span>`)
-      + `<div class="hq">${esc(q.text)}</div>`
+      + `<div class="hq${q.text.length>200?" long":""}">${esc(q.text)}</div>`
       + `<div style="color:var(--muted);font-weight:700;margin:-.5rem 0 .6rem;font-size:.8rem">${q.multiple?`Choisir ${nb} réponses`:"Une seule réponse"}</div>`
       + `<div class="hgrid ${q.exhibits?"has-ex":""}" id="hg"></div>`
       + `<div class="hbtns"><button class="ghost" style="color:#fff" id="h-skip">Terminer la question ▸</button></div>`;
@@ -3344,9 +3567,20 @@ function sendAnswer(){
   S.sent=true; S.net.send({t:"answer", pid:S.pid, qi:S.qi, chosen:[...S.chosen]});
   S.view="sent"; renderPlay();
 }
+function leavePlay(){
+  if(!S) return;
+  if(!confirm("Quitter la partie ? Tu pourras la rejoindre à nouveau avec le même code et le même nom.")) return;
+  clearInterval(S.tick);
+  try{ S.net.send({t:"leave", pid:S.pid}); }catch(e){}
+  const net=S.net; S=null;
+  setTimeout(()=>{ try{net.close();}catch(e){} }, 250);
+  show("screen-home");
+}
 function renderPlay(){
+  if(!S) return;
   const el=playEl(); clearInterval(S.tick);
-  const head=`<div class="meta"><span>${esc(S.name)}</span><span>Code ${S.code}</span></div>`;
+  const head=`<div class="meta"><span>${esc(S.name)}</span><span>Code ${S.code} · <button class="leave" id="p-leave" type="button">✕ Quitter</button></span></div>`;
+  setTimeout(()=>{ const lb=$("p-leave"); if(lb) lb.onclick=leavePlay; },0);
   if(S.view==="connect"){
     el.innerHTML = head+`<div class="pcenter"><div class="big">⏳</div><p>${esc(S.err||"Connexion à la partie…")}</p>${S.err&&!S.joinedOnce?'<button class="ghost" id="p-back">Retour</button>':""}</div>`;
     const b=$("p-back"); if(b) b.onclick=()=>{ try{S.net.close();}catch(e){} S=null; show("screen-join"); };
